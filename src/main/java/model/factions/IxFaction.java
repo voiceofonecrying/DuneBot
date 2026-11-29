@@ -173,7 +173,7 @@ public class IxFaction extends Faction {
     public void presentStartingCardChoices() throws InvalidGameStateException {
         if (game.isSetupFinished())
             throw new InvalidGameStateException("Setup phase is completed.");
-        else if (treacheryHand.size() <= 4)
+        else if (treacheryHand.size() <= 1)
             throw new InvalidGameStateException("You have already selected your card.");
         List<DuneChoice> choices = new ArrayList<>();
         int i = 0; // Integer value used to distinguish button IDs when card names are the same, e.g. Shield and Shield
@@ -185,7 +185,7 @@ public class IxFaction extends Faction {
     public void presentConfirmStartingCardChoices(String cardName) throws InvalidGameStateException {
         if (game.isSetupFinished())
             throw new InvalidGameStateException("Setup phase is completed.");
-        else if (treacheryHand.size() <= 4)
+        else if (treacheryHand.size() <= 1)
             throw new InvalidGameStateException("You have already selected your card.");
         List<DuneChoice> choices = new ArrayList<>();
         choices.add(new DuneChoice("ix-confirm-start-" + cardName, "Confirm " + cardName));
@@ -196,7 +196,7 @@ public class IxFaction extends Faction {
     public void startingCard(String ixCardName) throws InvalidGameStateException {
         if (game.isSetupFinished())
             throw new InvalidGameStateException("Setup phase is completed.");
-        else if (treacheryHand.size() <= 4)
+        else if (treacheryHand.size() <= 1)
             throw new InvalidGameStateException("You have already selected your card.");
         TreacheryCard card = treacheryHand.stream().filter(treacheryCard -> treacheryCard.name().equals(ixCardName))
                 .findFirst()
