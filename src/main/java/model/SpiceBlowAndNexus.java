@@ -240,24 +240,32 @@ public class SpiceBlowAndNexus {
         faction.getChat().reply("You will not play Spice Heist");
     }
 
+    List<String> spiceBlowTerritories = List.of(
+            "Broken Land (West Sector)",
+            "Cielago North (East Sector)",
+            "Cielago South (West Sector)",
+            "Funeral Plain",
+            "Habbanya Erg (West Sector)",
+            "Habbanya Ridge Flat (East Sector)",
+            "Hagga Basin (West Sector)",
+            "Old Gap (Middle Sector)",
+            "Red Chasm",
+            "Rock Outcroppings (South Sector)",
+            "Sihaya Ridge",
+            "South Mesa (Middle Sector)",
+            "The Great Flat",
+            "The Minor Erg (Far North Sector)",
+            "Wind Pass North (North Sector)"
+    );
+
     public void presentLittleMakerChoices(Faction lastFaction) {
         littleMakerActive = true;
+        Game game = lastFaction.getGame();
         List<DuneChoice> choices = new ArrayList<>();
-        choices.add(new DuneChoice("spiceblow-little-maker-Broken Land (West Sector)", "Broken Land (West Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Cielago North (East Sector)", "Cielago North (East Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Cielago South (West Sector)", "Cielago South (West Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Funeral Plain", "Funeral Plain"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Habbanya Erg (West Sector)", "Habbanya Erg (West Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Habbanya Ridge Flat (East Sector)", "Habbanya Ridge Flat (East Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Hagga Basin (West Sector)", "Hagga Basin (West Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Old Gap (Middle Sector)", "Old Gap (Middle Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Red Chasm", "Red Chasm"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Rock Outcroppings (South Sector)", "Rock Outcroppings (South Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Sihaya Ridge", "Sihaya Ridge"));
-        choices.add(new DuneChoice("spiceblow-little-maker-South Mesa (Middle Sector)", "South Mesa (Middle Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-The Great Flat", "The Great Flat"));
-        choices.add(new DuneChoice("spiceblow-little-maker-The Minor Erg (Far North Sector)", "The Minor Erg (Far North Sector)"));
-        choices.add(new DuneChoice("spiceblow-little-maker-Wind Pass North (North Sector)", "Wind Pass North (North Sector)"));
+        for (String territoryName : spiceBlowTerritories) {
+            Territory territory = game.getTerritory(territoryName);
+            choices.add(new DuneChoice("spiceblow-little-maker-" + territoryName, territoryName, territory.countFactions() > 0 || territory.getSector() == game.getStorm()));
+        }
         lastFaction.getChat().publish("Choose a Spice Blow Territory to make 10 " + Emojis.SPICE + " appear with Little Maker. " + lastFaction.getPlayer(), choices);
     }
 
