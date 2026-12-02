@@ -1834,6 +1834,7 @@ public class Game {
         boolean shaiHuludSpotted = false;
         boolean nexus = false;
         boolean greatMaker = false;
+        boolean littleMaker = false;
         int spiceMultiplier = 1;
 
         do {
@@ -1845,7 +1846,8 @@ public class Game {
                 drawn = doubleSpiceDeck.pop();
             boolean saveWormForReshuffle = false;
             boolean cardIsGreatMaker = drawn.firstTerritoryName().equalsIgnoreCase("Great Maker");
-            if (drawn.firstTerritoryName().equalsIgnoreCase("Shai-Hulud") || cardIsGreatMaker) {
+            littleMaker = drawn.firstTerritoryName().equalsIgnoreCase("Little Maker");
+                if (drawn.firstTerritoryName().equalsIgnoreCase("Shai-Hulud") || cardIsGreatMaker) {
                 if (turn <= 1) {
                     saveWormForReshuffle = true;
                     message.append(drawn.firstTerritoryName())
@@ -1876,12 +1878,11 @@ public class Game {
                     message.append("\n");
                 }
             } else {
-                if (drawn.firstTerritoryName().equalsIgnoreCase("Little Maker")) {
-                    String factionName = turnOrder.peekLast();
-                    String lastPlayer = getFaction(factionName).getPlayer();
+                if (littleMaker) {
+                    String lastPlayer = getFactionsInStormOrder().getLast().getPlayer();
                     nexus = turn > 1;
 
-                    message.append("Little Maker has been spotted! " + lastPlayer + " must choose a Spice Blow Territory for a 10" + Emojis.SPICE + " blow to appear.");
+                    message.append("Little Maker has been spotted! " + lastPlayer + " must choose a Spice Blow Territory for a 10 " + Emojis.SPICE + " blow to appear.");
                 }
                 else {
                     message.append(drawn.firstSpice() * spiceMultiplier + " " + Emojis.SPICE + " has been spotted in " + drawn.firstTerritoryName());
@@ -1910,9 +1911,9 @@ public class Game {
             }
         }
 
-        if (storm != drawn.firstSector())
+        if (storm != drawn.firstSector() && !littleMaker)
             getTerritory(drawn.firstTerritoryName()).addSpice(this, drawn.firstSpice() * spiceMultiplier);
-        if (storm != drawn.secondSector())
+        if (storm != drawn.secondSector() && !littleMaker)
             getTerritory(drawn.secondTerritoryName()).addSpice(this, drawn.secondSpice() * spiceMultiplier);
 
         turnSummary.publish(message.toString());
