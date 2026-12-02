@@ -6,10 +6,7 @@ import enums.Ruleset;
 import model.factions.Faction;
 import model.factions.FremenFaction;
 
-import static controller.commands.CommandOptions.territory;
 import net.dv8tion.jda.internal.utils.tuple.Pair;
-
-import static controller.commands.CommandOptions.territory;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -23,6 +20,7 @@ public class SpiceBlowAndNexus {
     private boolean thumperResolved = true;
     private boolean miningLaserResolved = true;
     private boolean spiceHeistResolved = true;
+    private boolean littleMakerActive;
     private boolean thumperWasPlayed;
     private SpiceCard spiceCard;
     private DoubleSpiceCard doubleSpiceCard;
@@ -31,7 +29,6 @@ public class SpiceBlowAndNexus {
     SpiceBlowAndNexus(Game game) throws IOException {
         checkOnMiningLaser(game);
         checkOnThumper(game, "A");
-        nextStep(game);
     }
 
     public boolean nextStep(Game game) throws IOException {
@@ -102,6 +99,10 @@ public class SpiceBlowAndNexus {
 
     public boolean isSpiceHeistActive() {
         return !spiceHeistResolved;
+    }
+
+    public boolean isLittleMakerActive() {
+        return littleMakerActive;
     }
 
     private void checkOnMiningLaser(Game game) {
@@ -239,7 +240,37 @@ public class SpiceBlowAndNexus {
         faction.getChat().reply("You will not play Spice Heist");
     }
 
+    public void presentLittleMakerChoices(Faction lastFaction) {
+        littleMakerActive = true;
+        List<DuneChoice> choices = new ArrayList<>();
+        choices.add(new DuneChoice("spiceblow-little-maker-Broken Land (West Sector)", "Broken Land (West Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Cielago North (East Sector)", "Cielago North (East Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Cielago South (West Sector)", "Cielago South (West Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Funeral Plain", "Funeral Plain"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Habbanya Erg (West Sector)", "Habbanya Erg (West Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Habbanya Ridge Flat (East Sector)", "Habbanya Ridge Flat (East Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Hagga Basin (West Sector)", "Hagga Basin (West Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Old Gap (Middle Sector)", "Old Gap (Middle Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Red Chasm", "Red Chasm"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Rock Outcroppings (South Sector)", "Rock Outcroppings (South Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Sihaya Ridge", "Sihaya Ridge"));
+        choices.add(new DuneChoice("spiceblow-little-maker-South Mesa (Middle Sector)", "South Mesa (Middle Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-The Great Flat", "The Great Flat"));
+        choices.add(new DuneChoice("spiceblow-little-maker-The Minor Erg (Far North Sector)", "The Minor Erg (Far North Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Wind Pass North (North Sector)", "Wind Pass North (North Sector)"));
+        lastFaction.getChat().publish("Choose a Spice Blow Territory to make 10 " + Emojis.SPICE + " appear with Little Maker. " + lastFaction.getPlayer(), choices);
+    }
+
+    public void placeLittleMakerSpice(Faction faction, String territoryName) {
+        Game game = faction.getGame();
+        Territory territory = game.getTerritory(territoryName);
+        territory.addSpice(game, 10);
+        game.getTurnSummary().publish(faction.getEmoji() + " placed 10 " + Emojis.SPICE + " in " + territoryName + " with Little Maker.");
+        faction.getChat().reply("You placed 10 " + Emojis.SPICE + " in " + territoryName + " with Little Maker.");
+        littleMakerActive = false;
+    }
+
     public boolean isPhaseComplete() {
-        return numDecksDrawn == 2 && fremenRidesComplete && harvesterResolved && spiceHeistResolved;
+        return numDecksDrawn == 2 && fremenRidesComplete && harvesterResolved && spiceHeistResolved && !littleMakerActive;
     }
 }

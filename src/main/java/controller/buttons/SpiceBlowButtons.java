@@ -14,14 +14,16 @@ public class SpiceBlowButtons implements Pressable {
     public static void press(ButtonInteractionEvent event, Game game, DiscordGame discordGame) throws ChannelNotFoundException, IOException, InvalidGameStateException {
         // Buttons handled by this class must begin with "spiceblow"
         // And any button that begins with "spiceblow" must be handled by this class
-        switch (event.getComponentId()) {
-            case "spiceblow-thumper-yes" -> playThumper(event, discordGame, game);
-            case "spiceblow-thumper-no" -> declineThumper(event, discordGame, game);
-            case "spiceblow-harvester-yes" -> playHarvester(event, game, discordGame);
-            case "spiceblow-harvester-no" -> declineHarvester(event, game, discordGame);
-            case "spiceblow-spice-heist-yes" -> playSpiceHeist(event, game, discordGame);
-            case "spiceblow-spice-heist-no" -> declineSpiceHeist(event, game, discordGame);
-        }
+        if (event.getComponentId().startsWith("spiceblow-little-maker-")) littleMakerSpice(event, discordGame, game);
+        else
+            switch (event.getComponentId()) {
+                case "spiceblow-thumper-yes" -> playThumper(event, discordGame, game);
+                case "spiceblow-thumper-no" -> declineThumper(event, discordGame, game);
+                case "spiceblow-harvester-yes" -> playHarvester(event, game, discordGame);
+                case "spiceblow-harvester-no" -> declineHarvester(event, game, discordGame);
+                case "spiceblow-spice-heist-yes" -> playSpiceHeist(event, game, discordGame);
+                case "spiceblow-spice-heist-no" -> declineSpiceHeist(event, game, discordGame);
+            }
     }
 
     private static void playThumper(ButtonInteractionEvent event, DiscordGame discordGame, Game game) throws ChannelNotFoundException, InvalidGameStateException, IOException {
@@ -62,6 +64,14 @@ public class SpiceBlowButtons implements Pressable {
     private static void declineSpiceHeist(ButtonInteractionEvent event, Game game, DiscordGame discordGame) throws ChannelNotFoundException {
         Faction faction = ButtonManager.getButtonPresser(event, game);
         game.getSpiceBlowAndNexus().declineSpiceHeist(faction);
+        discordGame.queueDeleteMessage();
+        discordGame.pushGame();
+    }
+
+    private static void littleMakerSpice(ButtonInteractionEvent event, DiscordGame discordGame, Game game) throws ChannelNotFoundException {
+        String territoryName = event.getComponentId().replace("spiceblow-little-maker-", "");
+        Faction faction = ButtonManager.getButtonPresser(event, game);
+        game.getSpiceBlowAndNexus().placeLittleMakerSpice(faction, territoryName);
         discordGame.queueDeleteMessage();
         discordGame.pushGame();
     }

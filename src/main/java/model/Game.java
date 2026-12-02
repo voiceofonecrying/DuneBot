@@ -1639,6 +1639,7 @@ public class Game {
         if (spiceBlowAndNexus != null)
             throw new InvalidGameStateException("Spice Blow and Nexus Phase is already in progress.");
         spiceBlowAndNexus = new SpiceBlowAndNexus(this);
+        spiceBlowAndNexus.nextStep(this);
         return spiceBlowAndNexus;
     }
 
@@ -1667,6 +1668,8 @@ public class Game {
             throw new InvalidGameStateException(getFirstFactionWithTreacheryCard("Mining Laser").getName() + " must decide if they will play Mining Laser before the game can advance.");
         if (spiceBlowAndNexus.isSpiceHeistActive())
             throw new InvalidGameStateException(getFirstFactionWithTreacheryCard("Spice Heist").getName() + " must decide if they will play Spice Heist before the game can advance.");
+        if (spiceBlowAndNexus.isLittleMakerActive())
+            throw new InvalidGameStateException(getFactionsInStormOrder().getLast().getName() + " must must decide where to place Little Maker spice before the game can advance.");
 
        if (spiceBlowAndNexus.nextStep(this))
             spiceBlowAndNexus = null;
@@ -1877,7 +1880,7 @@ public class Game {
                     nexus = turn > 1;
                     String littleMakerMessage = "Little Maker has been spotted! " + lastFaction.getEmoji() + " must choose a Spice Blow Territory for a 10 " + Emojis.SPICE + " blow to appear.";
                     message.append(littleMakerMessage);
-                    lastFaction.getChat().publish("Choose a Spice Blow Territory to make 10 " + Emojis.SPICE + " appear with Little Maker. " + lastFaction.getPlayer());
+                    spiceBlowAndNexus.presentLittleMakerChoices(lastFaction);
                 }
                 else {
                     String spiceMultiplierMessage = drawn.firstSpice() * spiceMultiplier + " " + Emojis.SPICE + " has been spotted in " + drawn.firstTerritoryName();
