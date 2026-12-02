@@ -21,6 +21,7 @@ public class SpiceBlowAndNexus {
     private boolean miningLaserResolved = true;
     private boolean spiceHeistResolved = true;
     private boolean littleMakerActive;
+    private String littleMakerPlacement;
     private boolean thumperWasPlayed;
     private SpiceCard spiceCard;
     private DoubleSpiceCard doubleSpiceCard;
@@ -264,7 +265,8 @@ public class SpiceBlowAndNexus {
         List<DuneChoice> choices = new ArrayList<>();
         for (String territoryName : spiceBlowTerritories) {
             Territory territory = game.getTerritory(territoryName);
-            choices.add(new DuneChoice("spiceblow-little-maker-" + territoryName, territoryName, territory.countFactions() > 0 || territory.getSector() == game.getStorm()));
+            boolean disabled = territory.countFactions() > 0 || territory.getSpice() > 0 || territory.getSector() == game.getStorm();
+            choices.add(new DuneChoice("spiceblow-little-maker-" + territoryName, territoryName, disabled));
         }
         lastFaction.getChat().publish("Choose a Spice Blow Territory to make 10 " + Emojis.SPICE + " appear with Little Maker. " + lastFaction.getPlayer(), choices);
     }
@@ -275,7 +277,12 @@ public class SpiceBlowAndNexus {
         territory.addSpice(game, 10);
         game.getTurnSummary().publish(faction.getEmoji() + " placed 10 " + Emojis.SPICE + " in " + territoryName + " with Little Maker.");
         faction.getChat().reply("You placed 10 " + Emojis.SPICE + " in " + territoryName + " with Little Maker.");
+        littleMakerPlacement = territoryName;
         littleMakerActive = false;
+    }
+
+    public String getLittleMakerPlacement() {
+        return littleMakerPlacement;
     }
 
     public boolean isPhaseComplete() {

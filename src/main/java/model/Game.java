@@ -1846,19 +1846,18 @@ public class Game {
             boolean saveWormForReshuffle = false;
             boolean cardIsGreatMaker = drawn.firstTerritoryName().equalsIgnoreCase("Great Maker");
             littleMaker = drawn.firstTerritoryName().equalsIgnoreCase("Little Maker");
-                if (drawn.firstTerritoryName().equalsIgnoreCase("Shai-Hulud") || cardIsGreatMaker) {
+            if (drawn.firstTerritoryName().equalsIgnoreCase("Shai-Hulud") || cardIsGreatMaker) {
                 if (turn <= 1) {
                     saveWormForReshuffle = true;
                     message.append(drawn.firstTerritoryName())
                             .append(" will be reshuffled back into deck.\n");
                 } else if (!shaiHuludSpotted) {
                     shaiHuludSpotted = true;
-                    if ("Little Maker".equals(Objects.requireNonNull(lastCard).firstTerritoryName())) {
-                        message.append("Shai-Hulud has been spotted in the Territory where spice was placed for Little Maker!");
-                    } else {
-                        message.append(getTerritory(Objects.requireNonNull(lastCard).firstTerritoryName()).shaiHuludAppears(this, drawn.firstTerritoryName(), true))
+                    String firstTerritoryName = Objects.requireNonNull(lastCard).firstTerritoryName();
+                    if ("Little Maker".equals(firstTerritoryName))
+                        firstTerritoryName = spiceBlowAndNexus.getLittleMakerPlacement();
+                    message.append(getTerritory(firstTerritoryName).shaiHuludAppears(this, drawn.firstTerritoryName(), true))
                             .append(getTerritory(Objects.requireNonNull(lastCard).secondTerritoryName()).shaiHuludAppears(this, drawn.firstTerritoryName(), true));
-                    }
                     nexus = true;
                     if (cardIsGreatMaker)
                         greatMaker = true;
