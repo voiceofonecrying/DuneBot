@@ -1873,10 +1873,12 @@ public class Game {
                 }
             } else {
                 if (littleMaker) {
-                    String lastPlayer = getFactionsInStormOrder().getLast().getPlayer();
+                    Faction lastFaction = getFactionsInStormOrder().getLast();
+                    String lastPlayer = lastFaction.getPlayer();
                     nexus = turn > 1;
                     String littleMakerMessage = "Little Maker has been spotted! " + lastPlayer + " must choose a Spice Blow Territory for a 10 " + Emojis.SPICE + " blow to appear.";
                     message.append(littleMakerMessage);
+                    lastFaction.getChat().publish("Choose a Spice Blow Territory to make 10 " + Emojis.SPICE + " appear with Little Maker. " + lastPlayer);
                 }
                 else {
                     String spiceMultiplierMessage = drawn.firstSpice() * spiceMultiplier + " " + Emojis.SPICE + " has been spotted in " + drawn.firstTerritoryName();
