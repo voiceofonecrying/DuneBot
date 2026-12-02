@@ -21,7 +21,6 @@ public class SpiceBlowAndNexus {
     private boolean miningLaserResolved = true;
     private boolean spiceHeistResolved = true;
     private boolean littleMakerActive;
-    private String littleMakerPlacement;
     private boolean thumperWasPlayed;
     private SpiceCard spiceCard;
     private DoubleSpiceCard doubleSpiceCard;
@@ -277,12 +276,8 @@ public class SpiceBlowAndNexus {
         territory.addSpice(game, 10);
         game.getTurnSummary().publish(faction.getEmoji() + " placed 10 " + Emojis.SPICE + " in " + territoryName + " with Little Maker.");
         faction.getChat().reply("You placed 10 " + Emojis.SPICE + " in " + territoryName + " with Little Maker.");
-        littleMakerPlacement = territoryName;
+        game.setLittleMakerPlacement(territoryName);
         littleMakerActive = false;
-    }
-
-    public String getLittleMakerPlacement() {
-        return littleMakerPlacement;
     }
 
     public boolean isPhaseComplete() {
