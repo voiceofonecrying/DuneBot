@@ -1042,7 +1042,6 @@ public class Game {
                 default -> 1;
             };
             case 5 -> switch (playerNumber) {
-                case 1 -> 1;
                 case 2 -> 4;
                 case 3 -> 8;
                 case 4 -> 12;
@@ -1050,7 +1049,6 @@ public class Game {
                 default -> 1;
             };
             case 6 -> switch (playerNumber) {
-                case 1 -> 1;
                 case 2 -> 4;
                 case 3 -> 7;
                 case 4 -> 10;
@@ -1069,7 +1067,6 @@ public class Game {
                 default -> 1;
             };
             case 8 -> switch (playerNumber) {
-                case 1 -> 1;
                 case 2 -> 4;
                 case 3 -> 6;
                 case 4 -> 8;
@@ -1119,7 +1116,6 @@ public class Game {
                 default -> 1;
             };
             case 12 -> switch (playerNumber) {
-                case 1 -> 1;
                 case 2 -> 3;
                 case 3 -> 4;
                 case 4 -> 6;
@@ -1217,7 +1213,7 @@ public class Game {
         phase++;
         subPhase = 1;
         if (turn >= 1 && phase > 1)
-            this.getFactions().forEach(f -> f.performEndOfPhaseActions());
+            this.getFactions().forEach(Faction::performEndOfPhaseActions);
         if (turn >= 1 && phase > 10) {
             advanceTurn();
         }
@@ -1834,7 +1830,7 @@ public class Game {
         boolean shaiHuludSpotted = false;
         boolean nexus = false;
         boolean greatMaker = false;
-        boolean littleMaker = false;
+        boolean littleMaker;
         int spiceMultiplier = 1;
 
         do {
@@ -1853,7 +1849,6 @@ public class Game {
                     message.append(drawn.firstTerritoryName())
                             .append(" will be reshuffled back into deck.\n");
                 } else if (!shaiHuludSpotted) {
-                    spiceMultiplier = 1;
                     shaiHuludSpotted = true;
                     if ("Little Maker".equals(Objects.requireNonNull(lastCard).firstTerritoryName())) {
                         message.append("Shai-Hulud has been spotted in the Territory where spice was placed for Little Maker!");
@@ -1865,7 +1860,6 @@ public class Game {
                     if (cardIsGreatMaker)
                         greatMaker = true;
                 } else {
-                    spiceMultiplier = 1;
                     message.append(Emojis.WORM).append(" ").append(drawn.firstTerritoryName()).append(" has been ").append(spotted).append("!");
                     nexus = true;
                     if (cardIsGreatMaker)
@@ -1881,13 +1875,15 @@ public class Game {
                 if (littleMaker) {
                     String lastPlayer = getFactionsInStormOrder().getLast().getPlayer();
                     nexus = turn > 1;
-
-                    message.append("Little Maker has been spotted! " + lastPlayer + " must choose a Spice Blow Territory for a 10 " + Emojis.SPICE + " blow to appear.");
+                    String littleMakerMessage = "Little Maker has been spotted! " + lastPlayer + " must choose a Spice Blow Territory for a 10 " + Emojis.SPICE + " blow to appear.";
+                    message.append(littleMakerMessage);
                 }
                 else {
-                    message.append(drawn.firstSpice() * spiceMultiplier + " " + Emojis.SPICE + " has been spotted in " + drawn.firstTerritoryName());
+                    String spiceMultiplierMessage = drawn.firstSpice() * spiceMultiplier + " " + Emojis.SPICE + " has been spotted in " + drawn.firstTerritoryName();
+                    message.append(spiceMultiplierMessage);
                     message.append(drawn.firstSector() == storm ? " - blown away by the storm" : "").append("!\n");
-                    message.append(drawn.secondSpice() * spiceMultiplier + " " + Emojis.SPICE + " has been spotted in " + drawn.secondTerritoryName());
+                    spiceMultiplierMessage = drawn.secondSpice() * spiceMultiplier + " " + Emojis.SPICE + " has been spotted in " + drawn.secondTerritoryName();
+                    message.append(spiceMultiplierMessage);
                     message.append(drawn.secondSector() == storm ? " - blown away by the storm" : "").append("!\n");
                 }
 
