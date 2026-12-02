@@ -57,7 +57,7 @@ public class SpiceBlowButtons implements Pressable {
     private static void playSpiceHeist(ButtonInteractionEvent event, Game game, DiscordGame discordGame) throws ChannelNotFoundException {
         Faction faction = ButtonManager.getButtonPresser(event, game);
         discordGame.queueDeleteMessage();
-        game.getSpiceBlowAndNexus().playSpiceHeist(game, faction);
+        game.getSpiceBlowAndNexus().playSpiceHeist(faction);
         discordGame.pushGame();
     }
 

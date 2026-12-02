@@ -26,7 +26,7 @@ public class SpiceBlowAndNexus {
     private DoubleSpiceCard doubleSpiceCard;
     private int spiceMultiplier;
 
-    SpiceBlowAndNexus(Game game) throws IOException {
+    SpiceBlowAndNexus(Game game) {
         checkOnMiningLaser(game);
         checkOnThumper(game, "A");
     }
@@ -140,7 +140,7 @@ public class SpiceBlowAndNexus {
         game.getTurnSummary().publish(territoryName + " has been sabotaged and is now vulnerable to Storm.\nMining Laser has been removed from the game.");
     }
 
-    public void declineMiningLaser(Game game, Faction faction) {
+    public void declineMiningLaser(Faction faction) {
         miningLaserResolved = true;
         faction.getChat().reply("You will not play Mining Laser.");
     }
@@ -229,7 +229,7 @@ public class SpiceBlowAndNexus {
         }
     }
 
-    public void playSpiceHeist(Game game, Faction faction) {
+    public void playSpiceHeist(Faction faction) {
         this.spiceHeistResolved = true;
         faction.discard("Spice Heist");
         faction.getChat().reply("You will play Spice Heist. Where will the spice be taken, and from which territory?");
