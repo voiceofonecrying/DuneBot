@@ -243,7 +243,7 @@ public class SpiceBlowAndNexus {
     public void presentLittleMakerChoices(Faction lastFaction) {
         littleMakerActive = true;
         List<DuneChoice> choices = new ArrayList<>();
-        choices.add(new DuneChoice("spiceblow-little-maker-Broken Land (West Sector)", "Cielago South (West Sector)"));
+        choices.add(new DuneChoice("spiceblow-little-maker-Broken Land (West Sector)", "Broken Land (West Sector)"));
         choices.add(new DuneChoice("spiceblow-little-maker-Cielago North (East Sector)", "Cielago North (East Sector)"));
         choices.add(new DuneChoice("spiceblow-little-maker-Cielago South (West Sector)", "Cielago South (West Sector)"));
         choices.add(new DuneChoice("spiceblow-little-maker-Funeral Plain", "Funeral Plain"));
