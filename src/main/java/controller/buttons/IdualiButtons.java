@@ -1,18 +1,12 @@
 package controller.buttons;
 
-import constants.Emojis;
 import exceptions.ChannelNotFoundException;
 import controller.DiscordGame;
-import controller.buttons.ButtonManager;
-import controller.buttons.MovementButtonActions;
-import controller.buttons.Pressable;
-import controller.buttons.ShipmentAndMovementButtons;
 import controller.commands.RunCommands;
 import controller.commands.SetupCommands;
 import enums.MoveType;
 import exceptions.InvalidGameStateException;
 import model.Game;
-import model.Territories;
 import model.Territory;
 import model.factions.Faction;
 import model.factions.IdualiFaction;
@@ -148,7 +142,7 @@ public class IdualiButtons implements Pressable {
     private static void declineMiningLaser(ButtonInteractionEvent event, Game game, DiscordGame discordGame) throws ChannelNotFoundException, InvalidGameStateException, IOException {
         discordGame.queueDeleteMessage();
         Faction faction = ButtonManager.getButtonPresser(event, game);
-        game.getSpiceBlowAndNexus().declineMiningLaser(game, faction);
+        game.getSpiceBlowAndNexus().declineMiningLaser(faction);
         RunCommands.advance(discordGame, game);
     }
 }
