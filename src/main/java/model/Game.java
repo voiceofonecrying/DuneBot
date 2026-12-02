@@ -52,6 +52,7 @@ public class Game {
     private final LinkedList<SpiceCard> spiceDiscardB;
     private final LinkedList<DoubleSpiceCard> doubleSpiceDeck;
     private final LinkedList<DoubleSpiceCard> doubleSpiceDiscard;
+    private String littleMakerPlacement;
     private SpiceCard discardATopBeforeReshuffle;
     private final LinkedList<TraitorCard> traitorDeck;
     private final LinkedList<LeaderSkillCard> leaderSkillDeck;
@@ -1821,6 +1822,10 @@ public class Game {
         return ImmutablePair.of(drawn, spiceMultiplier);
     }
 
+    public void setLittleMakerPlacement(String littleMakerPlacement) {
+        this.littleMakerPlacement = littleMakerPlacement;
+    }
+
     public Pair<DoubleSpiceCard, Integer> drawDoubleSpiceBlow(boolean afterThumper) {
         DoubleSpiceCard lastCard = null;
         if (!doubleSpiceDiscard.isEmpty())
@@ -1855,7 +1860,7 @@ public class Game {
                     shaiHuludSpotted = true;
                     String firstTerritoryName = Objects.requireNonNull(lastCard).firstTerritoryName();
                     if ("Little Maker".equals(firstTerritoryName))
-                        firstTerritoryName = spiceBlowAndNexus.getLittleMakerPlacement();
+                        firstTerritoryName = littleMakerPlacement;
                     message.append(getTerritory(firstTerritoryName).shaiHuludAppears(this, drawn.firstTerritoryName(), true))
                             .append(getTerritory(Objects.requireNonNull(lastCard).secondTerritoryName()).shaiHuludAppears(this, drawn.firstTerritoryName(), true));
                     nexus = true;
