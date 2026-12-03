@@ -583,6 +583,29 @@ public class Initializers {
         return new Point(0, 0);
     }
 
+public static Point getTechTokenCoordinates(int sigilSector) {
+    return switch (sigilSector) {
+        case 1  -> new Point(390, 1020);
+        case 2  -> new Point(580, 1014);
+        case 3  -> new Point(716, 935);
+        case 4  -> new Point(815, 820);
+        case 5  -> new Point(870, 668);
+        case 6  -> new Point(870, 386);
+        case 7  -> new Point(805, 205);
+        case 8  -> new Point(716, 119);
+        case 9  -> new Point(580, 41);
+        case 10 -> new Point(535, 80);
+        case 11 -> new Point(272, 41);
+        case 12 -> new Point(136, 119);
+        case 13 -> new Point(20, 240);
+        case 14 -> new Point(0, 386);
+        case 15 -> new Point(0, 668);
+        case 16 -> new Point(20, 810);
+        case 17 -> new Point(136, 935);
+        default -> new Point(272, 1014);
+    };
+}
+
     public static Point calculateStormCoordinates(int sector) {
         double r = ((3*Math.PI)/2) + ((sector - 1) * (Math.PI/9));
         double x = 475 + (262*Math.cos(r));

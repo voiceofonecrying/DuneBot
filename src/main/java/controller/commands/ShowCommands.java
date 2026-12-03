@@ -1219,14 +1219,15 @@ public class ShowCommands {
         for (int x = 0; x < game.getFactions().size(); x++) {
             Faction faction = game.getFactions().get(x);
             if (faction.getTechTokens().isEmpty()) continue;
-            int ttoffset = 0;
+            int sigilSector = game.getSigilSector(x + 1);
+            Point tokenCoordinates = Initializers.getTechTokenCoordinates(sigilSector);
+            int tokenOffset = 0;
             for (TechToken token : faction.getTechTokens()) {
                 BufferedImage tokenImage = getResourceImage(token.getName());
                 tokenImage = resize(tokenImage, 50, 50);
-                coordinates = Initializers.getDrawCoordinates("tech token " + x);
-                Point coordinatesOffset = new Point(coordinates.x + ttoffset, coordinates.y);
+                Point coordinatesOffset = new Point(tokenCoordinates.x + tokenOffset, tokenCoordinates.y);
                 board = overlay(board, tokenImage, coordinatesOffset, 1);
-                ttoffset += 50;
+                tokenOffset += 50;
             }
         }
 
