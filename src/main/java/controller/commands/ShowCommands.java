@@ -646,7 +646,7 @@ public class ShowCommands {
         // Other faction info buttons to go here, Ix, CHOAM, etc.
         if (faction instanceof MikarrolFaction)
             sendSlaversButtons((MikarrolFaction)faction, faction, false, discordGame, isReply);
-        if (faction.getAlly() == "Mikarrol")
+        else if ("Mikarrol".equals(faction.getAlly()))
             sendSlaversButtons(game.getMikarrolFaction(), faction, true, discordGame, isReply);
     }
 
