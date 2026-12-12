@@ -614,19 +614,19 @@ public class CommandManager extends ListenerAdapter {
         }
 
         DiscordGame discordGame = new DiscordGame(category);
-        discordGame.queueMessage("rules", MessageFormat.format(
-                """
-                        {0}  Dune rulebook: https://www.gf9games.com/dunegame/wp-content/uploads/Dune-Rulebook.pdf
-                        {1}  Dune FAQ Nov 20: https://www.gf9games.com/dune/wp-content/uploads/2020/11/Dune-FAQ-Nov-2020.pdf
-                        {2} {3} Ixians & Tleilaxu Rules: https://www.gf9games.com/dunegame/wp-content/uploads/2020/09/IxianAndTleilaxuRulebook.pdf
-                        {4} {5} CHOAM & Richese Rules: https://www.gf9games.com/dune/wp-content/uploads/2021/11/CHOAM-Rulebook-low-res.pdf
-                        {6} {7} Ecaz & Moritani Rules: https://www.gf9games.com/dune/wp-content/uploads/EcazMoritani-Rulebook-LOWRES.pdf""",
-                Emojis.DUNE_RULEBOOK,
-                Emojis.WEIRDING,
-                Emojis.IX, Emojis.BT,
-                Emojis.CHOAM, Emojis.RICHESE,
-                Emojis.ECAZ, Emojis.MORITANI
-        ));
+        TextChannel rulesFAQ = guild.getCategoriesByName("╭────︲Overall Chat", true)
+            .stream()
+            .flatMap(c -> c.getTextChannels().stream())
+            .filter(ch -> ch.getName().equals("dune-rules-faq"))
+            .findFirst()
+            .orElse(null);
+
+        if (rulesFAQ != null) {
+            discordGame.queueMessage("rules", Emojis.DUNE_RULEBOOK
+                + "  Dune rulebook and new expansion rulebooks: "
+                + rulesFAQ.getAsMention()
+            );
+        }
 
         Game game = new Game(playerCount);
         game.setGameRole(gameRoleValue.getName());
