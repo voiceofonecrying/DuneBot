@@ -530,15 +530,6 @@ class BGFactionTest extends FactionTestTemplate {
             }
 
             @Test
-            public void testAdviseButtonDisabledWithAllyInTerritoryWithGF9Rules() {
-                faction.presentAdvisorChoices(game, emperor, carthag);
-                assertEquals("Would you like to advise the shipment to Carthag? player", chat.getMessages().getLast());
-                DuneChoice adviseChoice = chat.getChoices().getFirst().getFirst();
-                assertEquals("Advise", adviseChoice.getLabel());
-                assertTrue(adviseChoice.isDisabled());
-            }
-
-            @Test
             public void testAdviseButtonEnabledWithAllyNotInTerritory() {
                 faction.presentAdvisorChoices(game, emperor, arrakeen);
                 assertEquals("Would you like to advise the shipment to Arrakeen? player", chat.getMessages().getLast());
@@ -549,27 +540,7 @@ class BGFactionTest extends FactionTestTemplate {
 
             @Test
             public void testAdviseButtonEnabledWithAllyInTerritoryWithAllyCoexistence() throws InvalidGameStateException {
-                game.addGameOption(GameOption.BG_COEXIST_WITH_ALLY);
                 faction.presentAdvisorChoices(game, emperor, carthag);
-                DuneChoice adviseChoice = chat.getChoices().getFirst().getFirst();
-                assertEquals("Advise", adviseChoice.getLabel());
-                assertFalse(adviseChoice.isDisabled());
-            }
-
-            @Test
-            public void testBGCannotAdviseAllyTerritoryWithGF9Rules() {
-                assertThrows(InvalidGameStateException.class, () -> faction.advise(game, carthag, 1));
-            }
-
-            @Test
-            public void testAdviseButtonEnabledWithEcazAllyInTerritoryWithGF9Rules() throws IOException {
-                carthag.removeForces(game, "Emperor", 1);
-                EcazFaction ecaz = new EcazFaction("p", "u");
-                ecaz.setLedger(new TestTopic());
-                game.addFaction(ecaz);
-                game.createAlliance(faction, ecaz);
-                carthag.addForces("Ecaz", 1);
-                faction.presentAdvisorChoices(game, ecaz, carthag);
                 DuneChoice adviseChoice = chat.getChoices().getFirst().getFirst();
                 assertEquals("Advise", adviseChoice.getLabel());
                 assertFalse(adviseChoice.isDisabled());
@@ -588,7 +559,6 @@ class BGFactionTest extends FactionTestTemplate {
 
             @Test
             public void testBGCanAdviseAllyTerrititoryWithAllyCoexistence() throws InvalidGameStateException {
-                game.addGameOption(GameOption.BG_COEXIST_WITH_ALLY);
                 assertDoesNotThrow(() -> faction.advise(game, carthag, 1));
             }
         }

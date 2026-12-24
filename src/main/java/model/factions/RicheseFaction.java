@@ -92,7 +92,7 @@ public class RicheseFaction extends Faction {
         if (accompanyingForce > 0) {
             if (faction != this)
                 throw new InvalidGameStateException("Only Richese can ship forces with a No-Field.");
-            else if (!game.hasGameOption(GameOption.HOMEWORLDS))
+            else if (!game.hasHomeworlds())
                 throw new InvalidGameStateException("Richese can only ship forces with No-Field in Homeworld games.");
             else if (!isHighThreshold)
                 throw new InvalidGameStateException("Richese must be at High Threshold to ship forces with a No-Field.");
@@ -115,7 +115,7 @@ public class RicheseFaction extends Faction {
         game.getTurnSummary().publish(turnSummaryMessage);
         if (!(faction instanceof RicheseFaction))
             revealNoField(game, faction);
-        if (game.hasGameOption(GameOption.TECH_TOKENS))
+        if (game.hasTechTokens())
             TechToken.addSpice(game, TechToken.HEIGHLINERS);
 
         if (accompanyingForce > 0)

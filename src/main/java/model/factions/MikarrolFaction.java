@@ -195,7 +195,7 @@ public class MikarrolFaction extends Faction {
             return;
         if (wonBattle)
             numForces = 4;
-        if (isHighThreshold)
+        if (isHighThreshold && game.hasHomeworlds())
             ++numForces;
         if (numForces > strengthInTanks)
             numForces = strengthInTanks;

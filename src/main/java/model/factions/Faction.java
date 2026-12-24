@@ -5,6 +5,7 @@ import constants.Emojis;
 import enums.ChoamInflationType;
 import enums.GameOption;
 import enums.MoveType;
+import enums.Ruleset;
 import enums.UpdateType;
 import exceptions.InvalidGameStateException;
 import helpers.Exclude;
@@ -128,6 +129,19 @@ public class Faction {
     }
 
     public void joinGame(@NotNull Game game) {
+        if (game.getRuleset() == Ruleset.GF9_KH && List.of("Emperor", "BG", "Guild", "Atreides").contains(name)) {
+            try {
+                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(
+                    Objects.requireNonNull(Faction.class.getClassLoader().getResourceAsStream("Leaders.csv"))
+                ));
+                leaders.clear();
+                for (CSVRecord csvRecord : CSVParser.parse(bufferedReader, CSVFormat.EXCEL))
+                    if (csvRecord.get(0).equals(this.getName() + " KH"))
+                        this.leaders.add(new Leader(csvRecord.get(1), Integer.parseInt(csvRecord.get(2)), csvRecord.get(0), null, false));
+            }
+            catch(IOException e) {}
+        }
+
         this.game = game;
         leaders.forEach(l -> game.getTraitorDeck().add(new TraitorCard(l.getName(), l.getOriginalFactionName(), l.getValue())));
     }
@@ -214,7 +228,7 @@ public class Faction {
     public void setAlly(String ally) {
         this.ally = ally;
         ledger.publish("You are now allies with " + Emojis.getFactionEmoji(ally) + "!");
-        if (game.hasGameOption(GameOption.HOMEWORLDS) && game.hasCHOAMFaction()) {
+        if (game.hasHomeworlds() && game.hasCHOAMFaction()) {
             HomeworldTerritory tupile = (HomeworldTerritory) game.getTerritory("Tupile");
             if (tupile.getOccupyingFaction() == this)
                 tupile.increaseHandLimitForTupile(game.getFaction(ally));
@@ -224,7 +238,7 @@ public class Faction {
 
     public void removeAlliance() {
         ledger.publish("Your alliance with " + Emojis.getFactionEmoji(ally) + " has been dissolved!");
-        if (game.hasGameOption(GameOption.HOMEWORLDS)) {
+        if (game.hasHomeworlds()) {
             if (game.hasCHOAMFaction()) {
                 HomeworldTerritory tupile = (HomeworldTerritory) game.getTerritory("Tupile");
                 if (tupile.getOccupyingFaction() == this)
@@ -293,11 +307,14 @@ public class Faction {
      */
     public void discard(String cardName, String reason) {
         TreacheryCard treacheryCard = removeTreacheryCardWithoutDiscard(cardName);
-        game.getTreacheryDiscard().add(treacheryCard);
+        if (game.hasIdualiFaction() && List.of("Hidden Blades", "Water of Life", "Body Double", "Iduali Thumpers", "Mining Laser").contains(cardName))
+            game.getIdualiFaction().returnCacheCard(treacheryCard);
+        else
+            game.getTreacheryDiscard().add(treacheryCard);
         game.getTurnSummary().publish(emoji + " discards " + cardName + (reason.isEmpty() ? "" : " " + reason) + ".");
         ledger.publish(cardName + " discarded from hand.");
 
-        if (game.hasGameOption(GameOption.HOMEWORLDS) && game.hasEcazFaction() && game.getEcazFaction().isHighThreshold() && (treacheryCard.type().contains("Weapon - Poison") || treacheryCard.name().equals("Poison Blade"))) {
+        if (game.hasHomeworlds() && game.hasEcazFaction() && game.getEcazFaction().isHighThreshold() && (treacheryCard.type().contains("Weapon - Poison") || treacheryCard.name().equals("Poison Blade"))) {
             game.getEcazFaction().addSpice(3, "Poison weapon was discarded");
             game.getTurnSummary().publish(Emojis.ECAZ + " gain 3 " + Emojis.SPICE + " for the discarded poison weapon");
         }
@@ -456,7 +473,7 @@ public class Faction {
         if (isShipment && !(this instanceof GuildFaction)
                 && !(this instanceof FremenFaction && !(targetTerritory instanceof HomeworldTerritory))
                 && !(this instanceof IdualiFaction && !(targetTerritory instanceof HomeworldTerritory))
-                && game.hasGameOption(GameOption.TECH_TOKENS))
+                && game.hasTechTokens())
             TechToken.addSpice(game, TechToken.HEIGHLINERS);
 
         if (canTrigger)
@@ -1131,11 +1148,11 @@ public class Faction {
 
     public int homeworldDialAdvantage(Game game, Territory territory) {
         String territoryName = territory.getTerritoryName();
-        return game.hasGameOption(GameOption.HOMEWORLDS) && homeworld.equals(territoryName) ? 2 : 0;
+        return game.hasHomeworlds() && homeworld.equals(territoryName) ? 2 : 0;
     }
 
     public boolean isHighThreshold() {
-        if (!game.hasGameOption(GameOption.HOMEWORLDS)) return true;
+        if (!game.hasHomeworlds()) return true;
         return isHighThreshold;
     }
 
@@ -1144,7 +1161,7 @@ public class Faction {
     }
 
     public boolean isHomeworldOccupied() {
-        if (!game.hasGameOption(GameOption.HOMEWORLDS))
+        if (!game.hasHomeworlds())
             return false;
         return getHomeworldTerritory().getOccupierName() != null;
     }
@@ -1156,7 +1173,7 @@ public class Faction {
     }
 
     public void checkForHighThreshold() {
-        if (!game.hasGameOption(GameOption.HOMEWORLDS))
+        if (!game.hasHomeworlds())
             return;
         if (getHomeworldTerritory().getOccupyingFaction() != null)
             isHighThreshold = false;
@@ -1167,7 +1184,7 @@ public class Faction {
     }
 
     public void checkForLowThreshold() {
-        if (!game.hasGameOption(GameOption.HOMEWORLDS))
+        if (!game.hasHomeworlds())
             return;
         if (isHighThreshold && getReservesStrength() + getSpecialReservesStrength() < highThreshold) {
             game.getTurnSummary().publish(homeworld + " has flipped to Low Threshold.");

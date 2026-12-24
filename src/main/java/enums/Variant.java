@@ -1,0 +1,14 @@
+package enums;
+
+public enum Variant {
+    CHEAP_HERO_TRAITOR,
+    DISCOVERY,
+    DUEL,
+    HOMEWORLDS,
+    LEADER_SKILLS,
+    NEXUS_CARDS,
+    SANDTROUT,
+    SPICE_HARVEST,
+    STRONGHOLD_CARDS,
+    TECH_TOKENS,
+}

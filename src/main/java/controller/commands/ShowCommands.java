@@ -395,7 +395,7 @@ public class ShowCommands {
         }
 
         //Place Homeworld Card
-        if (game.hasGameOption(GameOption.HOMEWORLDS)) {
+        if (game.hasHomeworlds()) {
             String lowHigh = faction.isHighThreshold() ? "High" : "Low";
             String homeworldName = faction.getHomeworld();
             Optional<FileUpload> image = CardImages.getHomeworldImage(discordGame.getEvent().getGuild(), homeworldName + " " + lowHigh);
@@ -779,7 +779,7 @@ public class ShowCommands {
         BufferedImage board = getResourceImage(boardFileName);
 
         //If Homeworlds are in play, concatenate homeworlds under the board.
-        if (game.hasGameOption(GameOption.HOMEWORLDS)) {
+        if (game.hasHomeworlds()) {
             BufferedImage homeworlds = new BufferedImage(1, 1024, BufferedImage.TYPE_INT_ARGB);
             int sigilWidth = game.hasEmperorFaction() ? 350 : 300;
             for (Faction faction : game.getFactions()) {
@@ -1458,7 +1458,7 @@ public class ShowCommands {
         if (!leadersInTerritories.isEmpty())
             discordGame.queueMessage(infoChannelName, leadersInTerritories.toString());
 
-        if (faction.getGame().hasGameOption(GameOption.HOMEWORLDS)) {
+        if (faction.getGame().hasHomeworlds()) {
             MessageCreateBuilder homeworldMessageBuilder = new MessageCreateBuilder();
             String lowHigh = faction.isHighThreshold() ? "High" : "Low";
             String homeworldName = faction.getHomeworld();

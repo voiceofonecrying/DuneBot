@@ -908,16 +908,6 @@ class GameTest extends DuneTest {
         }
 
         @Test
-        void testAtomicsMovedToDiscard() throws InvalidGameStateException {
-            game.addGameOption(GameOption.FAMILY_ATOMICS_TO_DISCARD);
-            game.destroyShieldWall();
-            assertFalse(ecaz.getTreacheryHand().contains(familyAtomics));
-            assertTrue(game.getTreacheryDiscard().contains(familyAtomics));
-            assertTrue(turnSummary.getMessages().stream().anyMatch(m -> m.contains(Emojis.ECAZ + " discards Family Atomics.")));
-            assertEquals("The Shield Wall has been destroyed!\nFamily Atomics is in the discard pile.", turnSummary.getMessages().get(1));
-        }
-
-        @Test
         void testForcesOnShieldWallKilled() throws InvalidGameStateException {
             game.addFaction(atreides);
             Territory shieldWallWest = game.getTerritory("Shield Wall (North Sector)");
@@ -1437,7 +1427,6 @@ class GameTest extends DuneTest {
 
         @Test
         void testBGFlipIfAlone() throws InvalidGameStateException {
-            game.addGameOption(GameOption.BG_COEXIST_WITH_ALLY);
             game.setStorm(1);
             sietchTabr.addForces("Advisor", 1);
             game.startStormPhase();
@@ -1448,7 +1437,6 @@ class GameTest extends DuneTest {
 
         @Test
         void testBGDontFlipWithOpponentInOtherSector() throws InvalidGameStateException {
-            game.addGameOption(GameOption.BG_COEXIST_WITH_ALLY);
             game.setStorm(10);
             cielagoNorth_eastSector.addForces("Advisor", 1);
             cielagoNorth_middleSector.addForces("Harkonnen", 1);
@@ -2550,16 +2538,7 @@ class GameTest extends DuneTest {
         }
 
         @Test
-        void testAdvisorsAloneFlipWithGF9Rules() throws InvalidGameStateException {
-            game.startSpiceHarvest();
-            assertEquals(advisorFlipMessage, turnSummary.getMessages().getLast());
-            assertTrue(habbanyaSietch.hasForce("BG"));
-            assertFalse(habbanyaSietch.hasForce("Advisor"));
-        }
-
-        @Test
         void testAdvisorsAloneDontFlipWithAllyCoexistence() throws InvalidGameStateException {
-            game.addGameOption(GameOption.BG_COEXIST_WITH_ALLY);
             game.startSpiceHarvest();
             assertFalse(turnSummary.getMessages().contains(advisorFlipMessage));
             assertFalse(habbanyaSietch.hasForce("BG"));

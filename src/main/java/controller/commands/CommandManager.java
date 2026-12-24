@@ -934,7 +934,7 @@ public class CommandManager extends ListenerAdapter {
     }
 
     private void homeworldOccupy(DiscordGame discordGame, Game game) throws InvalidGameStateException {
-        if (!game.hasGameOption(GameOption.HOMEWORLDS))
+        if (!game.hasHomeworlds())
             throw new InvalidGameStateException("This game does not have Homeworlds.");
         String homeworldName = discordGame.required(homeworld).getAsString();
         String occupierName = discordGame.required(faction).getAsString();
@@ -1014,7 +1014,7 @@ public class CommandManager extends ListenerAdapter {
                 Collection<Territory> territories = game.getTerritories().values();
                 discordGame.getModInfo().queueMessage("**Strongholds**");
                 publishTerritoriesDisplayString(discordGame, game, territories.stream().filter(Territory::isStronghold).toList());
-                if (game.hasGameOption(GameOption.HOMEWORLDS))
+                if (game.hasHomeworlds())
                     discordGame.getModInfo().queueMessage("**Homeworlds**");
                 else
                     discordGame.getModInfo().queueMessage("**Reserves**");
@@ -1071,7 +1071,7 @@ public class CommandManager extends ListenerAdapter {
             case "dnd" -> {
                 String state = "Traitor Deck: ";
                 state += String.join(", ", game.getTraitorDeck().stream().map(TraitorCard::getEmojiNameAndStrengthString).toList());
-                if (game.hasGameOption(GameOption.LEADER_SKILLS))
+                if (game.hasLeaderSkills())
                     state += "\n\nLeader Skills Deck:\n" + String.join(", ", game.getLeaderSkillDeck().stream().map(LeaderSkillCard::name).toList().reversed());
                 state += "\n\nNexus Deck:\n" + String.join(", ", game.getNexusDeck().stream().map(NexusCard::name).toList());
                 state += "\n\nNexus Discard:\n" + String.join(", ", game.getNexusDiscard().stream().map(NexusCard::name).toList());

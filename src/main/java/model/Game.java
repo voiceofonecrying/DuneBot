@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import constants.Emojis;
 import enums.GameOption;
+import enums.Variant;
 import enums.MoveType;
 import enums.Ruleset;
 import enums.SetupStep;
@@ -77,6 +78,7 @@ public class Game {
     private Boolean mute;
     private String phaseForWhispers;
     private Set<GameOption> gameOptions;
+    private Set<Variant> variants;
     private String mod;
     private final HashMap<String, Integer> modCommandExecutions;
     private boolean teamMod = false;
@@ -91,7 +93,6 @@ public class Game {
     private Integer dial1;
     private Integer dial2;
     private int stormMovement;
-    private final ArrayList<Integer> stormDeck;
     private boolean onHold;
 
     @Exclude
@@ -135,6 +136,7 @@ public class Game {
         }
 
         this.gameOptions = new HashSet<>();
+        this.variants = new HashSet<>();
         this.playerCount = playerCount;
         this.ruleset = Ruleset.GF9_CLASSIC;
         this.spiceDeck = new LinkedList<>();
@@ -166,7 +168,6 @@ public class Game {
         this.gameRoleMention = "";
         this.storm = 18;
         this.stormMovement = 0;
-        this.stormDeck = null;
         this.onHold = false;
         this.quotes = new HashMap<>();
 
@@ -260,6 +261,32 @@ public class Game {
             return false;
         revival = null;
         return true;
+    }
+
+    public Set<Variant> getVariants() {
+        return variants;
+    }
+
+    public boolean hasVariant(Variant variant) {
+        return getVariants().contains(variant);
+    }
+
+    public void addVariant(Variant variant) throws InvalidGameStateException {
+        if (this.variants == null) {
+            this.variants = new HashSet<>();
+        }
+        this.variants.add(variant);
+
+        if(variant == Variant.HOMEWORLDS && (playerCount > 7 || (playerCount == 7 && hasEmperorFaction())))
+            throw new InvalidGameStateException("Reduce the player count to enable homeworlds");
+    }
+
+    public void resetVariants() {
+        this.variants.clear();
+    }
+
+    public void removeVariant(Variant variant) {
+        this.variants.remove(variant);
     }
 
     public Set<GameOption> getGameOptions() {
@@ -410,10 +437,10 @@ public class Game {
             if (spice < 2) {
                 int charity = multiplier * (2 - spice);
                 choamGiven += charity;
-                if (hasGameOption(GameOption.HOMEWORLDS) && !faction.isHighThreshold())
+                if (hasHomeworlds() && !faction.isHighThreshold())
                     charity++;
                 turnSummary.publish(faction.getEmoji() + " have received " + charity + " " + Emojis.SPICE + " in CHOAM Charity.");
-                if (hasGameOption(GameOption.TECH_TOKENS) && !hasGameOption(GameOption.ALTERNATE_SPICE_PRODUCTION) && !(faction instanceof BGFaction))
+                if (hasTechTokens() && !hasGameOption(GameOption.ALTERNATE_SPICE_PRODUCTION) && !(faction instanceof BGFaction))
                     TechToken.addSpice(this, TechToken.SPICE_PRODUCTION);
                 faction.addSpice(charity, "CHOAM Charity");
             }
@@ -422,7 +449,7 @@ public class Game {
             turnSummary.publish(Emojis.CHOAM + " has paid " + choamGiven + " " + Emojis.SPICE + " to factions in need.");
             choam.subtractSpice(choamGiven, "CHOAM Charity given");
         }
-        if (hasGameOption(GameOption.TECH_TOKENS) && !hasGameOption(GameOption.ALTERNATE_SPICE_PRODUCTION))
+        if (hasTechTokens() && !hasGameOption(GameOption.ALTERNATE_SPICE_PRODUCTION))
             TechToken.collectSpice(this, TechToken.SPICE_PRODUCTION);
     }
 
@@ -989,8 +1016,41 @@ public class Game {
         return ruleset;
     }
 
-    public void setRuleset(Ruleset ruleset) {
+    public void setRuleset(Ruleset ruleset) throws IOException {
         this.ruleset = ruleset;
+        treacheryDeck.clear();
+        treacheryDiscard.clear();
+        CSVParser csvParser = getCSVFile("TreacheryCards.csv");
+        for (CSVRecord csvRecord : csvParser) {
+            treacheryDeck.add(new TreacheryCard(csvRecord.get(0)));
+        }
+
+        switch(ruleset) {
+            case Ruleset.GF9_KH -> {
+                treacheryDeck.add(new TreacheryCard("Solaris"));
+                treacheryDeck.add(new TreacheryCard("Solaris"));
+                modInfo.publish("The ruleset has been changed to 2026 GF9 variant. Treachery deck reset and 2 Solaris added.");
+            }
+            case Ruleset.KISS -> {
+                treacheryDiscard.add(new TreacheryCard("Karama"));
+                treacheryDiscard.add(new TreacheryCard("Hunter Seeker"));
+                treacheryDiscard.add(new TreacheryCard("Basilia Weapon"));
+                treacheryDiscard.add(new TreacheryCard("Snooper"));
+                treacheryDiscard.add(new TreacheryCard("Shield"));
+
+                modInfo.publish("The ruleset has been changed to KISS, treachery deck reset and 5 cards have been added to discard");
+            }
+            // case Ruleset.DREAMS -> {
+            //     CSVParser csvParser = getCSVFile("DreamsTreacheryCards.csv");
+            //     for (CSVRecord csvRecord : csvParser) {
+            //         treacheryDeck.add(new TreacheryCard(csvRecord.get(0)));
+            //     }
+            //     modInfo.publish("The ruleset has been changed to Dream Rules, treachery deck reset");
+            // }
+            default -> {
+                modInfo.publish("The ruleset has been changed. Treachery deck reset");
+            }
+        }
     }
 
     public int getPhase() {
@@ -1246,9 +1306,6 @@ public class Game {
         if (factionWithAtomics.hasAtomicsToken()) {
             factionWithAtomics.setAtomicsToken(false);
             turnSummary.publish("The Shield Wall has been destroyed!");
-        } else if (hasGameOption(GameOption.FAMILY_ATOMICS_TO_DISCARD)) {
-            factionWithAtomics.discard("Family Atomics");
-            turnSummary.publish("The Shield Wall has been destroyed!\nFamily Atomics is in the discard pile.");
         } else {
             factionWithAtomics.removeTreacheryCardWithoutDiscard("Family Atomics");
             turnSummary.publish(factionWithAtomics.getEmoji() + " plays Family Atomics.");
@@ -1281,7 +1338,39 @@ public class Game {
     }
 
     public boolean hasStrongholdSkills() {
-        return hasGameOption(GameOption.STRONGHOLD_SKILLS);
+        return hasVariant(Variant.STRONGHOLD_CARDS) || hasGameOption(GameOption.STRONGHOLD_SKILLS);
+    }
+
+    public boolean hasTechTokens() {
+        return hasGameOption(GameOption.TECH_TOKENS) || hasVariant(Variant.TECH_TOKENS);
+    }
+
+    public boolean hasDiscoveryTokens() {
+        return hasGameOption(GameOption.DISCOVERY_TOKENS) || ruleset == Ruleset.KISS || hasVariant(Variant.DISCOVERY);
+    }
+
+    public boolean hasHomeworlds() {
+        return hasGameOption(GameOption.HOMEWORLDS) || hasVariant(Variant.HOMEWORLDS);
+    }
+
+    public boolean hasLeaderSkills() {
+        return hasGameOption(GameOption.LEADER_SKILLS) || hasVariant(Variant.LEADER_SKILLS);
+    }
+
+    public boolean hasCheapHeroTraitor() {
+        return hasGameOption(GameOption.CHEAP_HERO_TRAITOR) || hasVariant(Variant.CHEAP_HERO_TRAITOR);
+    }
+
+    public boolean hasSandtrout() {
+        return hasGameOption(GameOption.SANDTROUT) || hasVariant(Variant.SANDTROUT);
+    }
+
+    public boolean hasDuel() {
+        return hasVariant(Variant.DUEL);
+    }
+
+    public boolean hasSpiceHarvest() {
+        return hasVariant(Variant.SPICE_HARVEST);
     }
 
     public boolean drawTreacheryCard(String factionName, boolean publishToLedger, boolean publishToTurnSummary) {
@@ -1513,7 +1602,7 @@ public class Game {
         dial1 = stormDialOne;
         dial2 = stormDialTwo;
         publishInitialStormMessage();
-        if (hasGameOption(GameOption.TECH_TOKENS)) {
+        if (hasTechTokens()) {
             List<TechToken> techTokens = new LinkedList<>();
             Map<String, TechToken> defaultAssignments = Map.of(
                     "BT", new TechToken(TechToken.AXLOTL_TANKS),
@@ -1558,8 +1647,7 @@ public class Game {
     public void startStormPhase() {
         turnSummary.publish("**Turn " + turn + " Storm Phase**");
         phaseForWhispers = "Turn " + turn + " Storm Phase\n";
-        if (hasGameOption(GameOption.BG_COEXIST_WITH_ALLY))
-            territories.flipAdvisorsIfAlone(this);
+        territories.flipAdvisorsIfAlone(this);
 
         for (Territory newDiscovery : territories.values().stream().filter(Territory::isJustDiscovered).toList()) {
             for (String aggregateTerritoryName : territories.getDistinctAggregateTerritoryNames()) {
@@ -1630,7 +1718,7 @@ public class Game {
             territories.moveStorm(this);
         }
         turnSummary.showMap(this);
-        stormMovement = stormDeck == null ? new Random().nextInt(6) + 1 : stormDeck.get(new Random().nextInt(stormDeck.size()));
+        stormMovement = List.of(Ruleset.CLASSIC_PLUS, Ruleset.KISS).contains(ruleset) ? new Random().nextInt(5) + 2 : new Random().nextInt(6) + 1;
         FremenFaction fremen = getFremenFactionOrNull();
         if (fremen != null)
             fremen.getChat().publish("The storm will move " + stormMovement + " sectors on turn " + (turn + 1) + ".");
@@ -2469,8 +2557,6 @@ public class Game {
         turnSummary.publish("**Turn " + turn + " Spice Harvest Phase**");
         setPhaseForWhispers("Turn " + turn + " Spice Harvest Phase\n");
         boolean harkonnenCollectsForHighThreshold = false;
-        if (!hasGameOption(GameOption.BG_COEXIST_WITH_ALLY))
-            territories.flipAdvisorsIfAlone(this);
 
         for (Faction faction : factions) {
             faction.setHasMiningEquipment(false);

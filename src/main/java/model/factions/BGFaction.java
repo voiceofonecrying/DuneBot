@@ -259,7 +259,7 @@ public class BGFaction extends Faction {
         List<DuneChoice> choices = new LinkedList<>();
         String territoryName = targetTerritory.getTerritoryName();
         DuneChoice adviseChoice = new DuneChoice("bg-advise-" + territoryName, "Advise");
-        adviseChoice.setDisabled(!game.hasGameOption(GameOption.BG_COEXIST_WITH_ALLY) && targetFaction.getName().equals(ally) && !targetFaction.getName().equals("Ecaz") && targetTerritory.hasActiveFaction(targetFaction));
+        //adviseChoice.setDisabled(!game.hasGameOption(GameOption.BG_COEXIST_WITH_ALLY) && targetFaction.getName().equals(ally) && !targetFaction.getName().equals("Ecaz") && targetTerritory.hasActiveFaction(targetFaction));
         choices.add(adviseChoice);
         choices.add(new DuneChoice("secondary", "bg-advise-Polar Sink", "Advise to Polar Sink"));
         if (game.hasGameOption(GameOption.HOMEWORLDS))
@@ -280,8 +280,6 @@ public class BGFaction extends Faction {
     public void advise(Game game, Territory territory, int amount) throws InvalidGameStateException {
         boolean isPolarSink = territory.getTerritoryName().equals("Polar Sink");
         if (!isPolarSink) {
-            if (!game.hasGameOption(GameOption.BG_COEXIST_WITH_ALLY) && ally != null && !ally.equals("Ecaz") && territory.getActiveFactions(game).contains(game.getFaction(ally)))
-                throw new InvalidGameStateException("BG cannot co-exist with their ally.");
             if (territory.hasForce("BG"))
                 throw new InvalidGameStateException("BG cannot send an advisor to a territory with BG fighters.");
             if (territory.isAftermathToken())

@@ -4,7 +4,10 @@ import com.google.gson.Gson;
 import constants.Emojis;
 import controller.DiscordGame;
 import controller.channels.TurnSummary;
+import enums.Ruleset;
+import enums.Ruleset;
 import enums.GameOption;
+import enums.Variant;
 import enums.SetupStep;
 import enums.StepStatus;
 import exceptions.ChannelNotFoundException;
@@ -67,7 +70,11 @@ public class SetupCommands {
                         new SubcommandData("harkonnen-mulligan", "Mulligan Harkonnen traitor hand and advance"),
                         new SubcommandData("bg-prediction", "Set BG prediction").addOptions(faction, turn),
                         new SubcommandData("faction-board-position", "Set a board position for a faction, swap with the faction currently there").addOptions(faction, dotPosition),
-                        new SubcommandData("remove-double-powered-treachery", "Remove Poison Blade and Shield Snooper from the deck.")
+                        new SubcommandData("treachery", "Add cards to/customize the Treachery deck.")
+                            .addOptions(poisonBladeShieldSnooper, poisonToothArtStrike, expansion1Cards, expansion3Cards, spiceHeist, shortDeck),
+                        new SubcommandData("variants", "Select all variants to use for this game.")
+                            .addOptions(addHomeworlds, addSpiceHarvest, addDiscoTokens, addTechTokens, addNexus, addDuel, addLeaderSkills, addStrongholdCards, addCheapHeroTraitor, addSandtrout),
+                        new SubcommandData("ruleset", "Set the ruleset for the game (and reset treachery).").addOptions(rulesetName)
                 )
         );
 
@@ -97,7 +104,9 @@ public class SetupCommands {
             case "harkonnen-mulligan" -> harkonnenMulligan(event, discordGame, game);
             case "bg-prediction" -> setPrediction(discordGame, game);
             case "faction-board-position" -> setFactionBoardPosition(discordGame, game);
-            case "remove-double-powered-treachery" -> removeDoublePoweredBattleCards(event, discordGame, game);
+            case "treachery" -> treachery(discordGame, game);
+            case "ruleset" -> setRuleset(discordGame, game);
+            case "variants" -> variants(discordGame, game);
         }
     }
 
@@ -123,7 +132,7 @@ public class SetupCommands {
         if (game.getTurn() != 0 || game.isSetupFinished()) {
             return;
         }
-        if (game.hasGameOption(GameOption.HOMEWORLDS) && (game.getPlayerCount() > 7 || (game.getPlayerCount() == 7 && game.hasEmperorFaction())))
+        if (game.hasHomeworlds() && (game.getPlayerCount() > 7 || (game.getPlayerCount() == 7 && game.hasEmperorFaction())))
             throw new InvalidGameStateException("There are too many players for Homeworlds. Please disable this variant before advancing.");
 
         if (!game.isSetupStarted() && !game.isSetupFinished()) {
@@ -146,7 +155,7 @@ public class SetupCommands {
     public static void createSetupSteps(Game game) {
         List<SetupStep> setupSteps;
 
-        if (game.hasGameOption(GameOption.LEADER_SKILLS)) {
+        if (game.hasLeaderSkills() || game.getRuleset() == Ruleset.GF9_KH) {
             setupSteps = new ArrayList<>(List.of(
                     SetupStep.CREATE_DECKS,
                     SetupStep.FACTION_POSITIONS,
@@ -542,6 +551,33 @@ public class SetupCommands {
         game.getModInfo().publish(options);
     }
 
+    public static void variants(DiscordGame discordGame, Game game) throws ChannelNotFoundException, InvalidGameStateException {
+        game.resetVariants();
+
+        if (discordGame.optional(addDuel) != null && discordGame.required(addDuel).getAsBoolean())
+            game.addVariant(Variant.DUEL);
+        if (discordGame.optional(addSpiceHarvest) != null && discordGame.required(addSpiceHarvest).getAsBoolean())
+            game.addVariant(Variant.SPICE_HARVEST);
+        if (discordGame.optional(addCheapHeroTraitor) != null && discordGame.required(addCheapHeroTraitor).getAsBoolean())
+            game.addVariant(Variant.CHEAP_HERO_TRAITOR);
+        if (discordGame.optional(addHomeworlds) != null && discordGame.required(addHomeworlds).getAsBoolean())
+            game.addVariant(Variant.HOMEWORLDS);
+        if (discordGame.optional(addTechTokens) != null && discordGame.required(addTechTokens).getAsBoolean())
+            game.addVariant(Variant.TECH_TOKENS);
+        if (discordGame.optional(addDiscoTokens) != null && discordGame.required(addDiscoTokens).getAsBoolean())
+            game.addVariant(Variant.DISCOVERY);
+        if (discordGame.optional(addStrongholdCards) != null && discordGame.required(addStrongholdCards).getAsBoolean())
+            game.addVariant(Variant.STRONGHOLD_CARDS);
+        if (discordGame.optional(addLeaderSkills) != null && discordGame.required(addLeaderSkills).getAsBoolean())
+            game.addVariant(Variant.LEADER_SKILLS);
+        if (discordGame.optional(addSandtrout) != null && discordGame.required(addSandtrout).getAsBoolean())
+            game.addVariant(Variant.SANDTROUT);
+        if (discordGame.optional(addNexus) != null && discordGame.required(addNexus).getAsBoolean())
+            game.addVariant(Variant.NEXUS_CARDS);
+
+        discordGame.pushGame();
+    }
+
     public static void addGameOption(DiscordGame discordGame, Game game) throws ChannelNotFoundException, InvalidGameStateException {
         String gameOptionName = discordGame.required(addGameOption).getAsString();
         GameOption gameOption = GameOption.valueOf(gameOptionName);
@@ -555,6 +591,74 @@ public class SetupCommands {
         GameOption gameOption = GameOption.valueOf(gameOptionName);
 
         game.removeGameOption(gameOption);
+        discordGame.pushGame();
+    }
+
+    public static void setRuleset(DiscordGame discordGame, Game game) throws ChannelNotFoundException, InvalidGameStateException, IOException {
+        if (game.isSetupFinished())
+            throw new InvalidGameStateException("The ruleset cannot be modified after setup");
+        String rulesetString = discordGame.required(rulesetName).getAsString();
+        Ruleset ruleset = Ruleset.valueOf(rulesetString);
+
+        game.setRuleset(ruleset);
+        discordGame.pushGame();
+    }
+
+    public static void treachery(DiscordGame discordGame, Game game) throws ChannelNotFoundException, InvalidGameStateException, IOException {
+        if (game.isSetupFinished())
+            throw new InvalidGameStateException("The treachery deck cannot be modified after setup");
+        boolean addPoisonBladeShieldSnooper = discordGame.optional(poisonBladeShieldSnooper) != null && discordGame.required(poisonBladeShieldSnooper).getAsBoolean();
+        boolean addpoisonToothArtStrike = discordGame.optional(poisonToothArtStrike) != null && discordGame.required(poisonToothArtStrike).getAsBoolean();
+        boolean addexpansion1Cards = discordGame.optional(expansion1Cards) != null && discordGame.required(expansion1Cards).getAsBoolean();
+        boolean addexpansion3Cards = discordGame.optional(expansion3Cards) != null && discordGame.required(expansion3Cards).getAsBoolean();
+        boolean addspiceHeist = discordGame.optional(spiceHeist) != null && discordGame.required(spiceHeist).getAsBoolean();
+        boolean trimShortDeck = discordGame.optional(shortDeck) != null && discordGame.required(shortDeck).getAsBoolean();
+        if (trimShortDeck) {
+            try {
+                game.removeTreacheryCard("Trip to Gamont");
+            } catch(Exception e) {}
+            try {
+                game.removeTreacheryCard("La La La");
+            } catch(Exception e) {}
+            try {
+                game.removeTreacheryCard("Slip Tip");
+            } catch(Exception e) {}
+            try {
+                game.removeTreacheryCard("Chaumas");
+            } catch(Exception e) {}
+            try {
+                game.removeTreacheryCard("Shield");
+            } catch(Exception e) {}
+            try {
+                game.removeTreacheryCard("Snooper");
+            } catch(Exception e) {}
+            try {
+                game.removeTreacheryCard("Cheap Hero");
+            } catch(Exception e) {}
+        }
+        if (addPoisonBladeShieldSnooper) {
+            game.getTreacheryDeck().add(new TreacheryCard("Shield Snooper"));
+            game.getTreacheryDeck().add(new TreacheryCard("Poison Blade"));
+        }
+        if (addpoisonToothArtStrike) {
+            game.getTreacheryDeck().add(new TreacheryCard("Poison Tooth"));
+            game.getTreacheryDeck().add(new TreacheryCard("Artillery Strike"));
+        }
+        if (addspiceHeist) {
+            game.getTreacheryDeck().add(new TreacheryCard("Spice Heist"));
+        }
+        if (addexpansion1Cards) {
+            CSVParser csvParser = getCSVFile("ExpansionTreacheryCards.csv");
+            for (CSVRecord csvRecord : csvParser) {
+                game.getTreacheryDeck().add(new TreacheryCard(csvRecord.get(0)));
+            }
+        }
+        if (addexpansion3Cards) {
+            CSVParser csvParser = getCSVFile("EmExpansionTreacheryCards.csv");
+            for (CSVRecord csvRecord : csvParser) {
+                game.getTreacheryDeck().add(new TreacheryCard(csvRecord.get(0)));
+            }
+        }
         discordGame.pushGame();
     }
 
@@ -575,15 +679,17 @@ public class SetupCommands {
     }
 
     public static StepStatus createDecks(Game game) throws IOException {
-        if (game.hasGameOption(GameOption.SANDTROUT)) {
-            game.getSpiceDeck().add(new SpiceCard("Sandtrout", -1, 0, null, null));
-        }
         if (game.hasGameOption(GameOption.REPLACE_SHAI_HULUD_WITH_MAKER)) {
             game.getSpiceDeck().removeFirstOccurrence(new SpiceCard("Shai-Hulud", 0, 0, null, null));
             game.getSpiceDeck().add(new SpiceCard("Great Maker", 0, 0, null, null));
         }
-        Collections.shuffle(game.getSpiceDeck());
-        if (game.hasGameOption(GameOption.DISCOVERY_TOKENS)) {
+        if (game.getRuleset() == Ruleset.KISS) {
+            game.getSpiceDeck().clear();
+            CSVParser csvParser = getCSVFile("KissSpiceCards.csv");
+            for (CSVRecord csvRecord : csvParser) {
+                game.getSpiceDeck().add(new SpiceCard(csvRecord.get(0), Integer.parseInt(csvRecord.get(1)), Integer.parseInt(csvRecord.get(2)), null, null));
+            }
+        } else if (game.hasDiscoveryTokens()) {
             CSVParser csvParser = getCSVFile("DiscoverySpiceCards.csv");
             Random random = new Random();
             int max = game.getSpiceDeck().size();
@@ -595,30 +701,19 @@ public class SetupCommands {
             game.getSpiceDeck().add(random.nextInt(max), new SpiceCard("Great Maker", 0, 0, null, null));
         }
 
-        if (game.hasGameOption(GameOption.CHEAP_HERO_TRAITOR)) {
+        if (game.hasSandtrout()) {
+            game.getSpiceDeck().add(new SpiceCard("Sandtrout", -1, 0, null, null));
+        }
+        Collections.shuffle(game.getDoubleSpiceDeck());
+        Collections.shuffle(game.getSpiceDeck());
+
+        if (game.hasCheapHeroTraitor()) {
             game.getTraitorDeck().add(new TraitorCard("Cheap Hero", "Any", 0));
         }
         Collections.shuffle(game.getTraitorDeck());
-
-        if (game.hasGameOption(GameOption.EXPANSION_TREACHERY_CARDS)) {
-            CSVParser csvParser = getCSVFile("ExpansionTreacheryCards.csv");
-            for (CSVRecord csvRecord : csvParser) {
-                game.getTreacheryDeck().add(new TreacheryCard(csvRecord.get(0)));
-            }
-        }
-        if (game.hasGameOption(GameOption.EM_EXPANSION_TREACHERY_CARDS)) {
-            CSVParser csvParser = getCSVFile("EmExpansionTreacheryCards.csv");
-            for (CSVRecord csvRecord : csvParser) {
-                game.getTreacheryDeck().add(new TreacheryCard(csvRecord.get(0)));
-            }
-        }
         Collections.shuffle(game.getTreacheryDeck());
 
-        if (game.hasGameOption(GameOption.EXPANSION_TREACHERY_CARDS)) {
-            game.getModInfo().publish("Expansion 1 " + Emojis.TREACHERY + " cards have been added.\nUse /setup remove-double-powered-treachery if you need to remove Poison Blade and Shield Snooper. " + game.getModOrRoleMention());
-            return StepStatus.STOP;
-        } else
-            return StepStatus.CONTINUE;
+        return StepStatus.CONTINUE;
     }
 
     public static StepStatus factionPositions(DiscordGame discordGame, Game game) throws ChannelNotFoundException, IOException {
@@ -874,19 +969,5 @@ public class SetupCommands {
         String leaderSkillInBattle = discordGame.optional(newLeaderSkillInBattle) != null ? discordGame.required(newLeaderSkillInBattle).getAsString() : "";
         game.addHomebrewLeaderSkill(leaderSkillName, leaderSkillInFront, leaderSkillInBattle);
         discordGame.pushGame();
-    }
-
-    public static void removeDoublePoweredBattleCards(SlashCommandInteractionEvent event, DiscordGame discordGame, Game game) throws ChannelNotFoundException, InvalidGameStateException, IOException {
-        try {
-            game.removeTreacheryCard("Poison Blade");
-        } catch (Exception e) {
-            game.getModInfo().publish("Treachery deck does not have Poison Blade.");
-        }
-        try {
-            game.removeTreacheryCard("Shield Snooper");
-        } catch (Exception e) {
-            game.getModInfo().publish("Treachery deck does not have Shield Snooper.");
-        }
-        SetupCommands.advance(event.getGuild(), discordGame, game);
     }
 }
