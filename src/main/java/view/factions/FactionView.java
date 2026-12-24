@@ -56,15 +56,15 @@ public class FactionView {
 
         additionalEmbedsTop().forEach(builder::addEmbeds);
 
-        if (game.hasGameOption(GameOption.HOMEWORLDS)) {
+        if (game.hasHomeworlds()) {
             getHomeworldEmbeds().forEach(builder::addEmbeds);
         }
 
-        if (game.hasGameOption(GameOption.LEADER_SKILLS)) {
+        if (game.hasLeaderSkills()) {
             getLeaderSkillsEmbeds().forEach(builder::addEmbeds);
         }
 
-        if (game.hasGameOption(GameOption.STRONGHOLD_SKILLS)) {
+        if (game.hasStrongholdSkills()) {
             getStrongholdCardEmbeds().forEach(builder::addEmbeds);
         }
 
@@ -103,11 +103,11 @@ public class FactionView {
             );
         }
 
-        if (!game.hasGameOption(GameOption.HOMEWORLDS)) {
+        if (!game.hasHomeworlds()) {
             embedBuilder.addField("Reserves", getTaggedReservesString(discordGame, faction), true);
         }
 
-        if (game.hasGameOption(GameOption.TECH_TOKENS)) {
+        if (game.hasTechTokens()) {
             List<String> techTokenEmojis = faction.getTechTokens().stream()
                     .map(TechToken::getName)
                     .map(Emojis::getTechTokenEmoji)

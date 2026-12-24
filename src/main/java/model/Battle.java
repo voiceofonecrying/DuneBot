@@ -497,7 +497,7 @@ public class Battle {
     }
 
     private void applyHMSStrongholdCard(Game game, Faction faction, BattlePlan battlePlan) {
-        if (game.hasGameOption(GameOption.STRONGHOLD_SKILLS) && getWholeTerritoryName().equals("Hidden Mobile Stronghold") && faction.hasStrongholdCard("Hidden Mobile Stronghold")) {
+        if (game.hasStrongholdSkills() && getWholeTerritoryName().equals("Hidden Mobile Stronghold") && faction.hasStrongholdCard("Hidden Mobile Stronghold")) {
             List<String> strongholdNames = faction.getStrongholdCards().stream().map(StrongholdCard::name).filter(n -> !n.equals("Hidden Mobile Stronghold")).toList();
             if (strongholdNames.size() == 1) {
                 faction.getChat().publish(strongholdNames.getFirst() + " Stronghold card will be applied in the HMS battle.");
@@ -655,7 +655,7 @@ public class Battle {
             return false;
         Faction defender = getDefender(game);
         if (defenderBattlePlan.isJuiceOfSapho()
-                || (game.hasGameOption(GameOption.STRONGHOLD_SKILLS)
+                || (game.hasStrongholdSkills()
                 && (wholeTerritoryName.equals("Habbanya Sietch") && defender.hasStrongholdCard("Habbanya Sietch")
                 || wholeTerritoryName.equals("Hidden Mobile Stronghold") && defender.hasHmsStrongholdProxy("Habbanya Sietch"))))
             return aggressorBattlePlan.getDoubleBattleStrength() > defenderBattlePlan.getDoubleBattleStrength();
@@ -991,7 +991,7 @@ public class Battle {
         resolution += handleHarkonnenLeaderCapture(game, winner, loser, isLoser, executeResolution);
         resolution += handleMikarrolRaidAndReplenish(game, winner, loser, isLoser, executeResolution);
         if (!isLoser && winner instanceof AtreidesFaction atreides) {
-            if (game.hasGameOption(GameOption.HOMEWORLDS) && atreides.isHighThreshold() && !wholeTerritoryName.equals("Caladan")
+            if (game.hasHomeworlds() && atreides.isHighThreshold() && !wholeTerritoryName.equals("Caladan")
                     && regularForcesTotal - regularForcesDialed > 0 && atreides.getReservesStrength() > 0) {
                 if (executeResolution) {
                     Territory territoryWithAtreidesForce = getTerritorySectors(game).stream().filter(s -> s.getForceStrength("Atreides") > 0).findAny().orElseThrow();
@@ -1434,7 +1434,7 @@ public class Battle {
     }
 
     public boolean strongholdCardApplies(Game game, String stronghold, Faction faction) {
-        return game.hasGameOption(GameOption.STRONGHOLD_SKILLS)
+        return game.hasStrongholdSkills()
                 && (getWholeTerritoryName().equals(stronghold) && faction.hasStrongholdCard(stronghold)
                 || getWholeTerritoryName().equals("Hidden Mobile Stronghold") && faction.hasHmsStrongholdProxy(stronghold));
     }

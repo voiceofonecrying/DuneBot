@@ -534,8 +534,6 @@ public class Territory {
             ally = game.getFaction(faction.getAlly());
         if (ally == null)
             return false;
-        if (!game.hasGameOption(GameOption.BG_COEXIST_WITH_ALLY) && ally instanceof BGFaction && hasForce("Advisor"))
-            return true;
         return hasActiveFaction(ally);
     }
 

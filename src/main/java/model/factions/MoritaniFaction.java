@@ -301,7 +301,7 @@ public class MoritaniFaction extends Faction {
 
     public void startSpiceCollectionPhase() {
         removedTerrorTokenWithHT = false;
-        if (!game.hasGameOption(GameOption.HOMEWORLDS) || !isHighThreshold())
+        if (!game.hasHomeworlds() || !isHighThreshold())
             return;
         List<DuneChoice> removeChoices = new LinkedList<>();
         game.getTerritories().values()
@@ -331,7 +331,7 @@ public class MoritaniFaction extends Faction {
             if (territory.getTerritoryName().equals("Hidden Mobile Stronghold")) continue;
             if (territory.getTerritoryName().equals("Orgiz Processing Station")) continue;
             DuneChoice stronghold = new DuneChoice("moritani-place-terror-" + territory.getTerritoryName(), territory.getTerritoryName());
-            if (game.hasGameOption(GameOption.HOMEWORLDS) && isHighThreshold && !removedTerrorTokenWithHT)
+            if (game.hasHomeworlds() && isHighThreshold && !removedTerrorTokenWithHT)
                 tokensInStrongholdsForHT.addAll(territory.getTerrorTokens().stream().map(tt -> "- " + tt + " is in " + territory.getTerritoryName()).toList());
             else
                 stronghold.setDisabled(territory.hasTerrorToken());

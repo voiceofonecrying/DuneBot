@@ -598,7 +598,7 @@ public class ShipmentAndMovementButtons implements Pressable {
                 ));
 
         faction.getShipment().setNoField(Integer.parseInt(event.getComponentId().replace(componentId, "")));
-        if (game.hasGameOption(GameOption.HOMEWORLDS) && !isAlly && faction.isHighThreshold())
+        if (game.hasHomeworlds() && !isAlly && faction.isHighThreshold())
             queueForcesButtons(event, game, discordGame, faction, true, true, false, false, false);
         else
             discordGame.queueMessage(messageCreateBuilder);
@@ -749,7 +749,7 @@ public class ShipmentAndMovementButtons implements Pressable {
             Movement movement = faction.getMovement();
             if (faction instanceof RicheseFaction && game.getTerritories().get(faction.getMovement().getMovingFrom()).hasRicheseNoField() && !faction.getMovement().isMovingNoField())
                 forcesButtons.add(Button.primary("richese-no-field-move", "+1 No-Field token")
-                        .withDisabled(game.hasGameOption(GameOption.HOMEWORLDS) && !faction.isHighThreshold()));
+                        .withDisabled(game.hasHomeworlds() && !faction.isHighThreshold()));
             String noField = faction.getMovement().isMovingNoField() ? "\n" + game.getTerritory(faction.getMovement().getMovingFrom()).getRicheseNoField() + " No-Field token" : "";
             Territory destination = game.getTerritory(movement.getMovingTo());
             String destinationName = destination instanceof IdualiTerritory
@@ -1094,10 +1094,10 @@ public class ShipmentAndMovementButtons implements Pressable {
             choices.add(new DuneChoice("rock" + buttonSuffix, "Rock Territories"));
             if (game.hasIdualiFaction() && game.isSetupFinished())
                 choices.add(new DuneChoice("secret-location" + buttonSuffix, "Iduali Territories"));
-            if (game.hasGameOption(GameOption.HOMEWORLDS) && !wormRide)
+            if (game.hasHomeworlds() && !wormRide)
                 choices.add(new DuneChoice("homeworlds", "Homeworlds"));
             boolean revealedDiscoveryTokenOnMap = game.getTerritories().values().stream().anyMatch(Territory::isDiscovered);
-            if (game.hasGameOption(GameOption.DISCOVERY_TOKENS) && revealedDiscoveryTokenOnMap)
+            if (game.hasDiscoveryTokens() && revealedDiscoveryTokenOnMap)
                 choices.add(new DuneChoice("discovery-tokens" + buttonSuffix, "Discovery Tokens"));
             choices.add(new DuneChoice("other" + buttonSuffix, "Somewhere else"));
         }
@@ -1163,11 +1163,11 @@ public class ShipmentAndMovementButtons implements Pressable {
         for (Territory territory : game.getTerritories().values()) {
             String territoryName = territory.getTerritoryName();
             if (territory instanceof HomeworldTerritory &&
-                    (!game.hasGameOption(GameOption.HOMEWORLDS) || !(faction instanceof EmperorFaction) || !territoryName.equals("Kaitain") && !territoryName.equals("Salusa Secundus")))
+                    (!game.hasHomeworlds() || !(faction instanceof EmperorFaction) || !territoryName.equals("Kaitain") && !territoryName.equals("Salusa Secundus")))
                 continue;
             String label = territory instanceof IdualiTerritory ? territoryName + " (Sector " + territory.getSector() + ")": territoryName;
             int count = territory.getTotalForceCount(faction);
-            if (game.hasGameOption(GameOption.HOMEWORLDS) && territory.hasRicheseNoField() && faction instanceof RicheseFaction && !faction.isHighThreshold())
+            if (game.hasHomeworlds() && territory.hasRicheseNoField() && faction instanceof RicheseFaction && !faction.isHighThreshold())
                 count--;
             if (count > 0) {
                 boolean disabled = false;

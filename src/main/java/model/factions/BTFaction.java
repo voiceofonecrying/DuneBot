@@ -154,7 +154,7 @@ public class BTFaction extends Faction {
         int numStarRevived = countFreeStarredRevival();
         starRevived = numStarRevived > 0;
         TleilaxuTanks tanks = game.getTleilaxuTanks();
-        boolean wasHighThreshold = game.hasGameOption(GameOption.HOMEWORLDS) && isHighThreshold();
+        boolean wasHighThreshold = game.hasHomeworlds() && isHighThreshold();
         numFreeRevivals = Math.min(getFreeRevival(), tanks.getForceStrength(name));
         if (numFreeRevivals + numStarRevived > 0) {
             if (wasHighThreshold)
@@ -206,7 +206,7 @@ public class BTFaction extends Faction {
         choices.add(new DuneChoice(buttonPrefix + "rock", "Rock Territories"));
         choices.add(new DuneChoice(buttonPrefix + "homeworlds", "Homeworlds"));
         boolean revealedDiscoveryTokenOnMap = game.getTerritories().values().stream().anyMatch(Territory::isDiscovered);
-        if (game.hasGameOption(GameOption.DISCOVERY_TOKENS) && revealedDiscoveryTokenOnMap)
+        if (revealedDiscoveryTokenOnMap && game.hasDiscoveryTokens())
             choices.add(new DuneChoice(buttonPrefix + "discovery-tokens", "Discovery Tokens"));
         choices.add(new DuneChoice(buttonPrefix + "other", "Somewhere else"));
         choices.add(new DuneChoice("danger", buttonPrefix + "pass", "Leave them on Tleilax"));

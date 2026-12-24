@@ -209,7 +209,7 @@ public class FremenFaction extends Faction {
     public int countFreeStarredRevival() {
         TleilaxuTanks tanks = game.getTleilaxuTanks();
         if (tanks.getForceStrength(name + "*") > 0) {
-            if (game.hasGameOption(GameOption.HOMEWORLDS) && isHighThreshold()) {
+            if (game.hasHomeworlds() && isHighThreshold()) {
                 List<DuneChoice> choices = new ArrayList<>();
                 for (Territory territory : game.getTerritories().values()) {
                     if (!territory.getActiveFactionNames().contains("Fremen")) continue;

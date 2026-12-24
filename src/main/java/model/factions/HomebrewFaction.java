@@ -252,7 +252,7 @@ public class HomebrewFaction extends Faction{
             a.type.equals("battle") &&
             (targetingOpponent == a.targetsOpponent) &&
             (!a.homeworldsOnly || territory instanceof HomeworldTerritory) &&
-            (!a.requiresHT || (isHighThreshold() && game.hasGameOption(GameOption.HOMEWORLDS))) &&
+            (!a.requiresHT || (isHighThreshold() && game.hasHomeworlds())) &&
             (!forAlly || a.alliance)
         ).collect(Collectors.toList());
     }

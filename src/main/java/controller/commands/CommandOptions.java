@@ -112,7 +112,6 @@ public class CommandOptions {
     public static final OptionData starred = new OptionData(OptionType.BOOLEAN, "starred", "Are they starred forces?", true);
     public static final OptionData paid = new OptionData(OptionType.BOOLEAN, "paid", "Is the action paid for?", true);
     public static final OptionData firstWorm = new OptionData(OptionType.BOOLEAN, "first-worm", "Is this the first worm on the spice deck?", false);
-
     public static final OptionData spent = new OptionData(OptionType.INTEGER, "spent", "How much was spent on the card.", true);
     public static final OptionData revived = new OptionData(OptionType.INTEGER, "revived", "How many are being revived.", true);
     public static final OptionData sectors = new OptionData(OptionType.INTEGER, "sectors", "Number of sectors to move storm", true);
@@ -124,6 +123,28 @@ public class CommandOptions {
             .addChoice("Other Decks and Discards", "dnd")
             .addChoice("Phase, Turn, and everything else", "etc")
             .addChoice("Faction Info", "factions");
+    public static final OptionData rulesetName = new OptionData(OptionType.STRING, "rule-set", "Which base ruleset to use", true)
+            .addChoice("GF9 Classic Dune 2019", "GF9_CLASSIC")
+            .addChoice("GF9 2026 Version", "GF9_KH")
+            .addChoice("Classic+", "CLASSIC_PLUS")
+            .addChoice("KISS", "KISS")
+            .addChoice("Dreams", "DREAMS");
+    public static final OptionData addDuel = new OptionData(OptionType.BOOLEAN, "duel", "Add Duel", false);
+    public static final OptionData addSpiceHarvest = new OptionData(OptionType.BOOLEAN, "spice-harvest", "Add Spice Harvest", false);
+    public static final OptionData addTechTokens = new OptionData(OptionType.BOOLEAN, "tech-tokens", "Add Tech Tokens", false);
+    public static final OptionData addDiscoTokens = new OptionData(OptionType.BOOLEAN, "disco-tokens", "Add Discovery Tokens", false);
+    public static final OptionData addNexus = new OptionData(OptionType.BOOLEAN, "nexus", "Add Nexus Cards", false);
+    public static final OptionData addHomeworlds = new OptionData(OptionType.BOOLEAN, "homeworlds", "Add Homeworlds", false);
+    public static final OptionData addLeaderSkills = new OptionData(OptionType.BOOLEAN, "leader-skills", "Add Leader Skills", false);
+    public static final OptionData addStrongholdCards = new OptionData(OptionType.BOOLEAN, "stronghold-cards", "Add Stronghold Cards", false);
+    public static final OptionData addCheapHeroTraitor = new OptionData(OptionType.BOOLEAN, "cheap-hero-traitor", "Add Cheap Hero Traitor", false);
+    public static final OptionData addSandtrout = new OptionData(OptionType.BOOLEAN, "sandtrout", "Add Sandtrout", false);
+    public static final OptionData poisonBladeShieldSnooper = new OptionData(OptionType.BOOLEAN, "poison-blade-shield-snooper", "Add Poison Blade and Shield Snooper?", false);
+    public static final OptionData poisonToothArtStrike = new OptionData(OptionType.BOOLEAN, "poison-tooth-art-strike", "Add Poison Tooth and Artillery Strike?", false);
+    public static final OptionData expansion1Cards = new OptionData(OptionType.BOOLEAN, "exp1-cards", "Add the other 10 expansion 1 cards?", false);
+    public static final OptionData spiceHeist = new OptionData(OptionType.BOOLEAN, "spice-heist", "Add Spice Heist (replaces Atomics w/ Disco Tokens)?", false);
+    public static final OptionData shortDeck = new OptionData(OptionType.BOOLEAN, "short-deck", "27 card short base deck for few players?", false);
+    public static final OptionData expansion3Cards = new OptionData(OptionType.BOOLEAN, "exp3-cards", "Add Recruits, Reinforcements and Harrass?", false);
     public static final OptionData isShipment = new OptionData(OptionType.BOOLEAN, "is-shipment", "Is this placement a shipment?", true);
     public static final OptionData canTrigger = new OptionData(OptionType.BOOLEAN, "can-trigger", "Can this placement trigger Ambassadors and Terror Tokens?", true);
     public static final OptionData richeseAllyNoField = new OptionData(OptionType.BOOLEAN, "is-richese-ally", "True if Richese ally shipped the No-Field", false);

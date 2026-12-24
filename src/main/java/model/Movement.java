@@ -236,10 +236,10 @@ public class Movement {
         choices.add(new DuneChoice(choicePrefix + "stronghold", "Stronghold"));
         choices.add(new DuneChoice(choicePrefix + "spice-blow", "Spice Blow Territories"));
         choices.add(new DuneChoice(choicePrefix + "rock", "Rock Territories"));
-        if (game.hasGameOption(GameOption.HOMEWORLDS) && !wormRide)
+        if (game.hasHomeworlds() && !wormRide)
             choices.add(new DuneChoice("homeworlds", "Homeworlds"));
         boolean revealedDiscoveryTokenOnMap = game.getTerritories().values().stream().anyMatch(Territory::isDiscovered);
-        if (game.hasGameOption(GameOption.DISCOVERY_TOKENS) && revealedDiscoveryTokenOnMap)
+        if (game.hasDiscoveryTokens() && revealedDiscoveryTokenOnMap)
             choices.add(new DuneChoice(choicePrefix + "discovery-tokens", "Discovery Tokens"));
         choices.add(new DuneChoice(choicePrefix + "other", "Somewhere else"));
         choices.add(new DuneChoice("danger", choicePrefix + "pass", wormRide ? "No ride" : "Pass shipment"));

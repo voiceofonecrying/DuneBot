@@ -963,7 +963,7 @@ public class Bidding {
             int spicePaid = spentValue;
             Faction paidToFaction = game.getFaction(paidToFactionName);
 
-            if (paidToFaction instanceof EmperorFaction && game.hasGameOption(GameOption.HOMEWORLDS)
+            if (paidToFaction instanceof EmperorFaction && game.hasHomeworlds()
                     && !paidToFaction.isHighThreshold()) {
                 spicePaid = Math.ceilDiv(spentValue, 2);
                 if (paidToFaction.isHomeworldOccupied()) {

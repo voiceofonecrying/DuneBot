@@ -60,6 +60,8 @@ public class BattlePlan {
     private boolean harkWillCallTraitor;
     private boolean leaderIsTraitor;
     private boolean opponentIsTraitor;
+    private boolean kissVariant;
+    private boolean halfStrengthSuboids;
     private boolean khVariant;
     private int khDialBonus;
     private String selectedTraitorName;
@@ -69,6 +71,7 @@ public class BattlePlan {
         this.wholeTerritoryName = battle.getWholeTerritoryName();
         this.numForcesInReserve = getNumForcesInReserve(game, faction);
         this.khVariant = game.getRuleset() == Ruleset.GF9_KH;
+        this.kissVariant = game.getRuleset() == Ruleset.KISS;
         this.khDialBonus = 0;
         validatePlanInputs(game, battle, faction, leader, cheapHero, kwisatzHaderach, weapon, defense, spice);
 
@@ -86,7 +89,7 @@ public class BattlePlan {
         this.ecazTroopsForAlly = hasEcazAndAlly ? battle.getForces().stream().filter(f -> f.getFactionName().equals("Ecaz")).map(Force::getStrength).findFirst().orElse(0) : 0;
         this.dialFactionName = hasEcazAndAlly && faction instanceof EcazFaction ? faction.getAlly() : faction.getName();
         this.arrakeenStrongholdCard = battle.strongholdCardApplies(game, "Arrakeen", faction);
-        if (arrakeenStrongholdCard)
+        if (arrakeenStrongholdCard && !kissVariant)
             arrakeenStrongholdSpice = Math.min(2, wholeNumberDial);
         calculateForcesDialedAndSpiceUsed(game, battle, faction, wholeNumberDial, plusHalfDial, spice);
         Territory territory = battle.getTerritorySectors(game).getFirst();
@@ -98,7 +101,7 @@ public class BattlePlan {
         this.factionDialAdvantageString = combinedBonus.description();
         this.leaderSkillsInFront = getLeaderSkillsInFront(faction);
         // Handling of the hmsStrongholdProxy intentionally excluded here in case player initially selected Carthag but wants to change
-        this.carthagStrongholdCard = game.hasGameOption(GameOption.STRONGHOLD_SKILLS) && wholeTerritoryName.equals("Carthag") && faction.hasStrongholdCard("Carthag");
+        this.carthagStrongholdCard = game.hasStrongholdSkills() && wholeTerritoryName.equals("Carthag") && faction.hasStrongholdCard("Carthag");
         this.homeworldDialAdvantage = faction.homeworldDialAdvantage(game, territory);
         this.numStrongholdsOccupied = getNumStrongholdsOccupied(game, faction);
         this.spiceBankerSupport = 0;
@@ -208,6 +211,12 @@ public class BattlePlan {
         delta = specialDialed - newSpecialDialed;
         specialDialed = newSpecialDialed;
         specialNotDialed += delta;
+
+        if (kissVariant) {
+            spice = getKissSpiceCost(regularDialed, specialDialed);
+            if (arrakeenStrongholdCard)
+                arrakeenStrongholdSpice = Math.min(2, getKissBaseSpiceCost(regularDialed, specialDialed));
+        }
     }
 
     private boolean isSpiceNeeded(Game game, Battle battle, Faction faction, boolean starred) {
@@ -215,7 +224,7 @@ public class BattlePlan {
             return false;
         if (!starred && faction instanceof IxFaction)
             return false;
-        if (starred && game.hasGameOption(GameOption.HOMEWORLDS) && faction instanceof EmperorFaction emperorFaction && emperorFaction.isSecundusHighThreshold())
+        if (starred && game.hasHomeworlds() && faction instanceof EmperorFaction emperorFaction && emperorFaction.isSecundusHighThreshold())
             return false;
         else return !(faction instanceof FremenFaction) || battle.isFremenMustPay();
     }
@@ -241,6 +250,10 @@ public class BattlePlan {
             if (noFieldValue > numReserves)
                 noFieldNotUsed = noFieldValue - numReserves;
             regularNotDialed += Math.min(noFieldValue, numReserves);
+        }
+        if (kissVariant) {
+            calculateKissDial(game, battle, faction, wholeNumberDial, plusHalfDial, specialsNegated, isEmperor, isIx);
+            return;
         }
         int spiceUsed = 0;
         int dialUsed = 0;
@@ -461,6 +474,78 @@ public class BattlePlan {
             if (spice > spiceUsed)
                 faction.getChat().publish("This dial can be supported with " + spiceUsed + " " + Emojis.SPICE + ", reducing from " + spice + ".");
             this.spice = spiceUsed;
+        }
+    }
+
+    private int getKissBaseSpiceCost(int regular, int special) {
+        int regularStrength = halfStrengthSuboids ? regular / 2 : regular;
+        return Math.max(0, regularStrength + special - 2);
+    }
+
+    private int getKissSpiceCost(int regular, int special) {
+        int cost = getKissBaseSpiceCost(regular, special);
+        if (arrakeenStrongholdCard)
+            cost = Math.max(0, cost - 2);
+        return cost;
+    }
+
+    private void calculateKissDial(Game game, Battle battle, Faction faction, int wholeNumberDial, boolean plusHalfDial, boolean specialsNegated, boolean isEmperor, boolean isIx) throws InvalidGameStateException {
+        if (plusHalfDial || wholeNumberDial < 0)
+            throw new InvalidGameStateException( "Only non-negative whole number dials are allowed under KISS.");
+
+        int regularForces = regularNotDialed;
+        int specialForces = specialNotDialed;
+        int specialStrength = specialsNegated ? 1 : 2;
+        halfStrengthSuboids = isIx && !battle.isIxCunning();
+        int cunningForces = isEmperor && battle.isEmperorCunning() && !specialsNegated ? Math.min(5, regularForces) : 0;
+        int availableSpice = faction.getSpice();
+        boolean sufficientForces = false;
+        if (faction.hasAlly())
+            availableSpice += game.getFaction(faction.getAlly()).getBattleSupport();
+        List<Pair<Integer, Integer>> pairsOfLossOptions = new ArrayList<>();
+        for (int specials = 0; specials <= specialForces; specials++) {
+            int remainingDial = wholeNumberDial - specials * specialStrength;
+            if (remainingDial < 0)
+                break;
+
+            int doubleRegulars = Math.min(cunningForces, remainingDial / 2);
+            int regulars = remainingDial - doubleRegulars;
+
+            if (halfStrengthSuboids) {
+                if (remainingDial > regularForces / 2)
+                    continue;
+                regulars = remainingDial * 2;
+            }
+
+            if (regulars > regularForces)
+                continue;
+
+            sufficientForces = true;
+
+            if (getKissSpiceCost(regulars, specials) <= availableSpice)
+                pairsOfLossOptions.add(new ImmutablePair<>(regulars, specials));
+        }
+
+        if (!sufficientForces)
+            throw new InvalidGameStateException(faction.getName() + " does not have enough troops to make this dial.");
+
+        if (pairsOfLossOptions.isEmpty())
+            throw new InvalidGameStateException(faction.getName() + " does not have enough spice to make this dial.");
+
+        Pair<Integer, Integer> preferred = isIx ? pairsOfLossOptions.getLast() : pairsOfLossOptions.getFirst();
+        setForcesDialed(preferred.getLeft(), preferred.getRight());
+
+        if (pairsOfLossOptions.size() > 1) {
+            List<DuneChoice> choices = new ArrayList<>();
+
+            for (Pair<Integer, Integer> p : pairsOfLossOptions) {
+                String id = "battle-forces-dialed-" + faction.getName() + "-" + p.getLeft() + "-" + p.getRight();
+                String label = p.getLeft() + " + " + p.getRight() + "*" + " (" + getKissSpiceCost(p.getLeft(), p.getRight()) + " spice)" + (specialDialed == p.getRight() ? " (Current)" : "");
+                choices.add(new DuneChoice(id, label));
+            }
+            faction.getChat().publish("How would you like to take troop losses?", choices);
+
+            dialedForcesSettled = false;
         }
     }
 
@@ -1028,10 +1113,12 @@ public class BattlePlan {
         }
 
         int spiceFromAlly = 0;
-        if (faction.hasAlly())
-            spiceFromAlly = game.getFaction(faction.getAlly()).getBattleSupport();
-        if (spice > (faction.getSpice() + spiceFromAlly))
-            throw new InvalidGameStateException(faction.getName() + " does not have " + spice + " spice");
+        if (!kissVariant) {
+            if (faction.hasAlly())
+                spiceFromAlly = game.getFaction(faction.getAlly()).getBattleSupport();
+            if (spice > (faction.getSpice() + spiceFromAlly))
+                throw new InvalidGameStateException(faction.getName() + " does not have " + spice + " spice");
+        }
         boolean isNotPlanetologist = leader == null || leader.getSkillCard() == null || !leader.getSkillCard().name().equals("Planetologist");
         if (weapon != null) {
             if (!faction.hasTreacheryCard(weapon.name()))

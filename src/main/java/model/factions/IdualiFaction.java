@@ -77,6 +77,10 @@ public class IdualiFaction extends Faction {
         treacheryCardCache.add(new TreacheryCard("Mining Laser"));
     }
 
+    public void returnCacheCard(TreacheryCard card) {
+        treacheryCardCache.add(card);
+    }
+
     public boolean isCavesBlocked() {
         return cavesBlocked;
     }
