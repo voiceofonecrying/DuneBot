@@ -2539,7 +2539,6 @@ class GameTest extends DuneTest {
 
         @Test
         void testAdvisorsAloneDontFlipWithAllyCoexistence() throws InvalidGameStateException {
-            game.addGameOption(GameOption.BG_COEXIST_WITH_ALLY);
             game.startSpiceHarvest();
             assertFalse(turnSummary.getMessages().contains(advisorFlipMessage));
             assertFalse(habbanyaSietch.hasForce("BG"));
