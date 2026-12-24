@@ -124,8 +124,8 @@ public class CommandOptions {
             .addChoice("Phase, Turn, and everything else", "etc")
             .addChoice("Faction Info", "factions");
     public static final OptionData rulesetName = new OptionData(OptionType.STRING, "rule-set", "Which base ruleset to use", true)
-            .addChoice("GF9 Classic Dune 2019", "GF9_CLASSIC")
-            .addChoice("GF9 2026 Version", "GF9_KH")
+            .addChoice("GF9 2019 Edition", "GF9_CLASSIC")
+            .addChoice("GF9 2026 Edition", "GF9_KH")
             .addChoice("Classic+", "CLASSIC_PLUS")
             .addChoice("KISS", "KISS")
             .addChoice("Dreams", "DREAMS");
