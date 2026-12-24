@@ -1429,8 +1429,8 @@ public class ShowCommands {
         String reservesString = "\n__Reserves:__ " + FactionView.getTaggedReservesString(discordGame, faction);
 
         StringBuilder smugglerTokens = new StringBuilder();
-        if (faction.hasOrnithoperToken()) smugglerTokens.append("\nOrnithopter Token\n");
-        if (faction.hasAtomicsToken()) smugglerTokens.append("\nFamily Atomics Token\n");
+        if (faction.hasOrnithoperToken()) smugglerTokens.append("\nOrnithopter Token");
+        if (faction.hasAtomicsToken()) smugglerTokens.append("\nFamily Atomics Token");
         MessageCreateBuilder builder = new MessageCreateBuilder()
                 .addContent(emoji + "**Faction Info**" + emoji + "\n__Spice:__ " +
                         faction.getSpice() +
@@ -1599,9 +1599,13 @@ public class ShowCommands {
                         + " " + Emojis.SPICE + " " + game.getSpiceDeckSize());
         embedBuilder.addField("Deck Sizes", deckSizes, false);
 
-        List<String> discoveryTokensLocations = game.getTerritories().values().stream().filter(t -> t.getDiscoveryToken() != null && t.isDiscovered()).map(t -> t.getDiscoveryToken() + " is in " + t.getTerritoryName()).toList();
+        List<String> discoveryTokensLocations = game.getTerritories().values().stream().filter(t -> t.getDiscoveryToken() != null && t.isDiscovered()).map(t -> t.getDiscoveryToken() + " is in " + t.getTerritoryName()).collect(Collectors.toCollection(ArrayList::new));
         List<String> undiscoveredTokensLocations = game.getTerritories().values().stream().filter(t -> t.getDiscoveryToken() != null && !t.isDiscovered()).map(t -> "A " + (t.isRock() ? "Smuggler" : "Hiereg") + " token is in " + t.getTerritoryName()).collect(Collectors.toList());
-        String discoveryString = String.join("\n", discoveryTokensLocations);
+        Faction atomicFaction = game.getFactions().stream().filter(Faction::hasAtomicsToken).findFirst().orElse(null);
+        Faction ornithopterFaction = game.getFactions().stream().filter(Faction::hasOrnithoperToken).findFirst().orElse(null);
+        if (atomicFaction != null) discoveryTokensLocations.add(atomicFaction.getEmoji() + " has the Family Atomics Token");
+        if (ornithopterFaction != null) discoveryTokensLocations.add(ornithopterFaction.getEmoji() + " has the Ornithopter Token");
+        String discoveryString = EmojiCache.tagEmojis(String.join("\n", discoveryTokensLocations));
         String undiscoveredString = String.join("\n", undiscoveredTokensLocations);
         if (!discoveryTokensLocations.isEmpty() || !undiscoveredTokensLocations.isEmpty())
             embedBuilder.addField("Discovery Token Locations", String.join("\n", List.of(discoveryString, undiscoveredString)), true);
