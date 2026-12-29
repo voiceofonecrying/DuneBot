@@ -9,6 +9,7 @@ public enum Variant {
     NEXUS_CARDS,
     SANDTROUT,
     SPICE_HARVEST,
+    SPIRIT_WORLD,
     STRONGHOLD_CARDS,
     TECH_TOKENS,
 }
