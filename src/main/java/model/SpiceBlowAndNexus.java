@@ -240,10 +240,12 @@ public class SpiceBlowAndNexus {
         faction.getChat().reply("You will not play Spice Heist");
     }
 
-    List<String> spiceBlowTerritories = List.of(
+    private List<String> doubleSpiceTerritories = List.of(
             "Broken Land (West Sector)",
             "Cielago North (East Sector)",
             "Cielago South (West Sector)",
+            "Cielago East (East Sector)",
+            "Cielago Depression (West Sector)",
             "Funeral Plain",
             "Habbanya Erg (West Sector)",
             "Habbanya Ridge Flat (East Sector)",
@@ -254,6 +256,7 @@ public class SpiceBlowAndNexus {
             "Sihaya Ridge",
             "South Mesa (Middle Sector)",
             "The Great Flat",
+            "The Greater Flat",
             "The Minor Erg (Far North Sector)",
             "Wind Pass North (North Sector)"
     );
@@ -262,7 +265,7 @@ public class SpiceBlowAndNexus {
         littleMakerActive = true;
         Game game = lastFaction.getGame();
         List<DuneChoice> choices = new ArrayList<>();
-        for (String territoryName : spiceBlowTerritories) {
+        for (String territoryName : doubleSpiceTerritories) {
             Territory territory = game.getTerritory(territoryName);
             boolean disabled = territory.countFactions() > 0 || territory.getSpice() > 0 || territory.getSector() == game.getStorm();
             choices.add(new DuneChoice("spiceblow-little-maker-" + territoryName, territoryName, disabled));

@@ -625,12 +625,14 @@ public class ShowCommands {
                                 message += "\nCombat " + Emojis.SPICE + " will go to the bank, not to you.";
                             buttons.add(Button.success("faction-ally-support-nobattles", "Don't support battles"));
                         } else {
-                            message = "You are currently offering " + faction.getSpiceForAlly() + " " + Emojis.SPICE + " to " + allyEmoji + " for bidding and shipping ONLY";
+                            message = "You are currently offering " + faction.getSpiceForAlly() + " " + Emojis.SPICE + " to " + allyEmoji + " for bidding and shipping ONLY.";
                             buttons.add(Button.danger("faction-ally-support-battles", "Support battles"));
                         }
                     }
-                    case EmperorFaction ignored ->
-                            message = "You are currently offering " + faction.getSpiceForAlly() + " " + Emojis.SPICE + " to " + allyEmoji + " for bidding, shipping, and battles";
+                    case EmperorFaction ignored -> {
+                        message = "You are currently offering " + faction.getSpiceForAlly() + " " + Emojis.SPICE + " to " + allyEmoji;
+                        message += game.getRuleset() != Ruleset.GF9_KH ? " for bidding, shipping, and battles." : " for bidding and shipping.";
+                    }
                     default -> {
                     }
                 }

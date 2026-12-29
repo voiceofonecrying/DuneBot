@@ -2110,8 +2110,9 @@ public class Game {
                     String firstTerritoryName = Objects.requireNonNull(lastCard).firstTerritoryName();
                     if ("Little Maker".equals(firstTerritoryName))
                         firstTerritoryName = littleMakerPlacement;
-                    message.append(getTerritory(firstTerritoryName).shaiHuludAppears(this, drawn.firstTerritoryName(), true))
-                            .append(getTerritory(Objects.requireNonNull(lastCard).secondTerritoryName()).shaiHuludAppears(this, drawn.firstTerritoryName(), true));
+                    message.append(getTerritory(firstTerritoryName).shaiHuludAppears(this, drawn.firstTerritoryName(), true));
+                    if (!"Little Maker".equals(firstTerritoryName))
+                        message.append(getTerritory(Objects.requireNonNull(lastCard).secondTerritoryName()).shaiHuludAppears(this, drawn.firstTerritoryName(), true));
                     nexus = true;
                     if (cardIsGreatMaker)
                         greatMaker = true;
