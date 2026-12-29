@@ -1240,6 +1240,10 @@ public class Faction {
         this.allianceThread = allianceThread;
     }
 
+    public void setSpiceBeforeSpiceHarvest() {
+        this.spice = 10;
+    }
+
     public void addSpice(int spice, String message) {
         if (spice < 0) throw new IllegalArgumentException("You cannot add a negative number.");
         if (spice == 0) return;

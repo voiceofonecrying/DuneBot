@@ -49,9 +49,13 @@ public class EcazFaction extends Faction {
     public void joinGame(@NotNull Game game) {
         super.joinGame(game);
         Territory ecaz = game.getTerritories().addHomeworld(game, homeworld, name);
-        ecaz.addForces(name, 14);
+        if (!game.hasSpiceHarvest()) {
+            game.getTerritories().get("Imperial Basin (Center Sector)").addForces("Ecaz", 6);
+            ecaz.addForces(name, 14);
+        } else {
+            ecaz.addForces(name, 20);
+        }
         game.getHomeworlds().put(name, homeworld);
-        game.getTerritories().get("Imperial Basin (Center Sector)").addForces("Ecaz", 6);
         game.createDukeVidal();
     }
 

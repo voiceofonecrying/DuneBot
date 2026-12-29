@@ -13,6 +13,48 @@ import enums.SetupStep;
 import enums.UpdateType;
 import exceptions.InvalidGameStateException;
 import helpers.Exclude;
+import model.Battle;
+import model.Battles;
+import model.Bidding;
+import model.DoubleSpiceCard;
+import model.DuneChoice;
+import model.Force;
+import model.IdualiTerritory;
+import model.Leader;
+import model.LeaderSkillCard;
+import model.MentatPause;
+import model.NexusCard;
+import model.Revival;
+import model.SpiceBlowAndNexus;
+import model.SpiceCard;
+import model.StrongholdCard;
+import model.TechToken;
+import model.Territories;
+import model.Territory;
+import model.TleilaxuTanks;
+import model.TraitorCard;
+import model.TreacheryCard;
+import model.Battle;
+import model.Battles;
+import model.Bidding;
+import model.DoubleSpiceCard;
+import model.DuneChoice;
+import model.Force;
+import model.IdualiTerritory;
+import model.Leader;
+import model.LeaderSkillCard;
+import model.MentatPause;
+import model.NexusCard;
+import model.Revival;
+import model.SpiceBlowAndNexus;
+import model.SpiceCard;
+import model.StrongholdCard;
+import model.TechToken;
+import model.Territories;
+import model.Territory;
+import model.TleilaxuTanks;
+import model.TraitorCard;
+import model.TreacheryCard;
 import model.factions.*;
 import model.topics.DuneTopic;
 import net.dv8tion.jda.internal.utils.tuple.ImmutablePair;
@@ -39,6 +81,8 @@ public class Game {
     private String modRole;
     private Ruleset ruleset;
     private SpiceBlowAndNexus spiceBlowAndNexus;
+    private SpiceHarvest spiceHarvest;
+    private boolean spiceHarvestApplied;
     private Bidding bidding;
     private Revival revival;
     private Battles battles;
@@ -1602,7 +1646,7 @@ public class Game {
         dial1 = stormDialOne;
         dial2 = stormDialTwo;
         publishInitialStormMessage();
-        if (hasTechTokens()) {
+        if (hasTechTokens() && !spiceHarvestApplied) {
             List<TechToken> techTokens = new LinkedList<>();
             Map<String, TechToken> defaultAssignments = Map.of(
                     "BT", new TechToken(TechToken.AXLOTL_TANKS),
@@ -1642,6 +1686,123 @@ public class Game {
             return (cyborgsInHMS + suboidsInHMS > 0);
         }
         return false;
+    }
+
+    public SpiceHarvest getSpiceHarvest() {
+        return spiceHarvest;
+    }
+
+    public void startSpiceHarvest() {
+        if (spiceHarvest == null)
+            spiceHarvest = new SpiceHarvest(this);
+        spiceHarvest.nextStep(this);
+    }
+
+    public List<SpiceCard> spiceHarvestDiscoveryCards() {
+        if (!hasDiscoveryTokens())
+            return List.of();
+
+        if (spiceDeck.stream().anyMatch(c -> c.discoveryToken() != null))
+            return spiceDeck.stream().filter(c -> c.discoveryToken() != null).toList();
+
+        List<SpiceCard> discoveryCards = new ArrayList<>();
+        try (CSVParser parser = getCSVFile("DiscoverySpiceCards.csv")) {
+            for (CSVRecord row : parser)
+                discoveryCards.add(new SpiceCard(row.get(0), Integer.parseInt(row.get(1)), Integer.parseInt(row.get(2)), row.get(3), row.get(4)));
+        } catch (IOException exception) {
+            throw new IllegalStateException("Cannot load Spice Harvest discovery locations.", exception);
+        }
+        return discoveryCards;
+    }
+
+    public boolean advanceSpiceHarvest() throws InvalidGameStateException {
+        if (spiceHarvestApplied)
+            return true;
+        if (spiceHarvest == null)
+            startSpiceHarvest();
+        else
+            spiceHarvest.nextStep(this);
+
+        if (!spiceHarvest.isPhaseComplete())
+            return false;
+
+        SpiceHarvest.Opening opening = spiceHarvest.getOpening();
+        Set<String> sites = new HashSet<>();
+        if (hasDiscoveryTokens()) {
+            for (SpiceHarvest.Discovery discovery : opening.discoveries()) {
+                getTerritory(discovery.location());
+                if (discovery.token() != null)
+                    sites.add(discovery.token());
+            }
+        }
+        Map<String,Integer> regular = new HashMap<>();
+        Map<String,Integer> starred = new HashMap<>(opening.starredTanks());
+        opening.tanks().forEach((name, count) -> regular.put(name, count - starred.getOrDefault(name, 0)));
+        for (SpiceHarvest.Placement placement : opening.placements()) {
+            String name = spiceHarvest.boardLocation(placement.location());
+            if (!sites.contains(name))
+                getTerritory(name);
+            regular.merge(placement.faction(), placement.regular(), Integer::sum);
+            starred.merge(placement.faction(), placement.starred(), Integer::sum);
+        }
+        for (Faction faction : factions) {
+            String name = faction.getName();
+            int special = starred.getOrDefault(name, 0);
+            if (regular.getOrDefault(name, 0) > faction.getReservesStrength() || (special > 0 && special > faction.getSpecialReservesStrength()))
+                throw new InvalidGameStateException("Insufficient reserves for " + name + "'s Spice Harvest placement.");
+        }
+
+        if (hasDiscoveryTokens()) {
+            for (SpiceHarvest.Discovery discovery : opening.discoveries()) {
+                Territory host = getTerritory(discovery.location());
+                List<String> pool = discovery.kind().equals("Hiereg") ? hieregTokens : smugglerTokens;
+                String token = discovery.token();
+                if (token == null) {
+                    host.setDiscoveryToken(pool.removeFirst());
+                    host.setDiscovered(false);
+                } else {
+                    pool.remove(token);
+                    host.setDiscoveryToken(token);
+                    Territory site = territories.addDiscoveryToken(token, token.equals("Jacurutu Sietch"));
+                    putTerritoryInAnotherTerritory(site, host);
+                    host.setDiscovered(true);
+                    site.setJustDiscovered(false);
+                }
+            }
+        }
+        for (Faction faction : factions) {
+            String name = faction.getName();
+            int troops = regular.getOrDefault(name, 0);
+            int special = starred.getOrDefault(name, 0);
+            if (troops > 0)
+                faction.removeReserves(troops);
+            if (special > 0)
+                faction.removeSpecialReserves(special);
+            int specialLost = opening.starredTanks().getOrDefault(name, 0);
+            int regularLost = opening.tanks().getOrDefault(name, 0) - specialLost;
+            if (regularLost > 0)
+                getTleilaxuTanks().addForces(name, regularLost);
+            if (specialLost > 0)
+                getTleilaxuTanks().addForces(name + "*", specialLost);
+        }
+        for (SpiceHarvest.Placement placement : opening.placements()) {
+            Territory site = getTerritory(spiceHarvest.boardLocation(placement.location()));
+            if (placement.regular() > 0)
+                site.addForces(placement.faction(), placement.regular());
+            if (placement.starred() > 0)
+                site.addForces(placement.faction() + "*", placement.starred());
+        }
+        if (hasTechTokens())
+            opening.techOwners().forEach((token, name) -> getFaction(name).getTechTokens().add(new TechToken(token)));
+        if (opening.ecazAlly() != null) {
+            getFaction("Ecaz").setAlly(opening.ecazAlly());
+            getFaction(opening.ecazAlly()).setAlly("Ecaz");
+        }
+
+        spiceHarvestApplied = true;
+        setUpdated(UpdateType.MAP);
+        setUpdated(UpdateType.MISC_FRONT_OF_SHIELD);
+        return true;
     }
 
     public void startStormPhase() {
@@ -2545,7 +2706,7 @@ public class Game {
         battles = null;
     }
 
-    public void startSpiceHarvest() throws InvalidGameStateException {
+    public void startSpiceCollection() throws InvalidGameStateException {
         endBattlePhase();
         MoritaniFaction moritani = getMoritaniFactionOrNull();
         if (moritani != null) {
@@ -2554,8 +2715,8 @@ public class Game {
             moritani.startSpiceCollectionPhase();
         }
 
-        turnSummary.publish("**Turn " + turn + " Spice Harvest Phase**");
-        setPhaseForWhispers("Turn " + turn + " Spice Harvest Phase\n");
+        turnSummary.publish("**Turn " + turn + " Spice Collection**");
+        setPhaseForWhispers("Turn " + turn + " Spice Collection\n");
         boolean harkonnenCollectsForHighThreshold = false;
 
         for (Faction faction : factions) {

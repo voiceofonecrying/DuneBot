@@ -160,7 +160,7 @@ public class RunCommands {
             game.advancePhase();
             game.startBattlePhase();
         } else if (phase == 8) {
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             game.advancePhase();
         } else if (phase == 9) {
             game.startMentatPause();

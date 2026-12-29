@@ -27,9 +27,13 @@ public class GuildFaction extends Faction {
     @Override
     public void joinGame(@NotNull Game game) {
         super.joinGame(game);
-        game.getTerritories().get("Tuek's Sietch").addForces("Guild", 5);
         Territory junction = game.getTerritories().addHomeworld(game, homeworld, name);
-        junction.addForces(name, 15);
+        if (!game.hasSpiceHarvest()) {
+            game.getTerritories().get("Tuek's Sietch").addForces("Guild", 5);
+            junction.addForces(name, 15);
+        } else {
+            junction.addForces(name, 20);
+        }
         game.getHomeworlds().put(name, homeworld);
     }
 

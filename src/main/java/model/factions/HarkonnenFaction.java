@@ -37,9 +37,12 @@ public class HarkonnenFaction extends Faction {
     @Override
     public void joinGame(@NotNull Game game) {
         super.joinGame(game);
-        game.getTerritories().get("Carthag").addForces("Harkonnen", 10);
         Territory giediPrime = game.getTerritories().addHomeworld(game, homeworld, name);
-        giediPrime.addForces(name, 10);
+        if (!game.hasSpiceHarvest()) {
+            game.getTerritories().get("Carthag").addForces("Harkonnen", 10);
+            giediPrime.addForces(name, 10);
+        } else
+            giediPrime.addForces(name, 20);
         game.getHomeworlds().put(name, homeworld);
     }
 

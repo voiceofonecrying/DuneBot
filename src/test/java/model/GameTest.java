@@ -2511,8 +2511,8 @@ class GameTest extends DuneTest {
     }
 
     @Nested
-    @DisplayName("#spiceHarvestPhase")
-    class SpiceHarvestPhase {
+    @DisplayName("#spiceCollectionPhase")
+    class SpiceCollectionPhase {
         String advisorFlipMessage = Emojis.BG_ADVISOR + " are alone in Habbanya Sietch and have flipped to " + Emojis.BG_FIGHTER;
 
         @BeforeEach
@@ -2531,7 +2531,7 @@ class GameTest extends DuneTest {
             ecaz.placeForcesFromReserves(haggaBasinWest, 2, false);
             harkonnen.placeForcesFromReserves(haggaBasinWest, 2, false);
             haggaBasinWest.setSpice(6);
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertEquals(16, ecaz.getSpice());
             assertEquals(14, harkonnen.getSpice());
             assertEquals(Emojis.ECAZ + " " + Emojis.HARKONNEN + " may divide the Hagga Basin (West Sector) " + Emojis.SPICE + " Blow as they wish.", turnSummary.getMessages().getLast());
@@ -2539,7 +2539,7 @@ class GameTest extends DuneTest {
 
         @Test
         void testAdvisorsAloneDontFlipWithAllyCoexistence() throws InvalidGameStateException {
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertFalse(turnSummary.getMessages().contains(advisorFlipMessage));
             assertFalse(habbanyaSietch.hasForce("BG"));
             assertTrue(habbanyaSietch.hasForce("Advisor"));
@@ -2551,7 +2551,7 @@ class GameTest extends DuneTest {
             game.addFaction(harkonnen);
             cielagoNorth_eastSector.addForces("Advisor", 1);
             cielagoNorth_middleSector.addForces("Harkonnen", 1);
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertFalse(cielagoNorth_eastSector.hasForce("BG"));
             assertTrue(cielagoNorth_eastSector.hasForce("Advisor"));
         }
@@ -2562,7 +2562,7 @@ class GameTest extends DuneTest {
             moritani.getDukeVidal();
             assertTrue(moritani.getLeader("Duke Vidal").isPresent());
             turnSummary.clear();
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertFalse(moritani.getLeader("Duke Vidal").isPresent());
             assertEquals("Duke Vidal has left the " + Emojis.MORITANI + " services... for now.", turnSummary.getMessages().getFirst());
         }
@@ -2572,7 +2572,7 @@ class GameTest extends DuneTest {
             game.addFaction(moritani);
             game.addGameOption(GameOption.HOMEWORLDS);
             moritani.placeTerrorToken(sietchTabr, "Assassination");
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertEquals("You are at High Threshold and can remove a Terror Token to gain 4 " + Emojis.SPICE + ". mo", moritaniChat.getMessages().getLast());
         }
 
@@ -2583,28 +2583,28 @@ class GameTest extends DuneTest {
             moritani.placeForcesFromReserves(habbanyaSietch, 13, false);
             moritani.placeTerrorToken(sietchTabr, "Assassination");
             moritaniChat.clear();
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertTrue(moritaniChat.getMessages().isEmpty());
         }
 
         @Test
         void testFactionInArrakeenHasMiningEquipment() throws InvalidGameStateException {
             bg.placeForcesFromReserves(arrakeen, 1, false);
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertTrue(bg.hasMiningEquipment());
         }
 
         @Test
         void testFactionInCarthagHasMiningEquipment() throws InvalidGameStateException {
             bg.placeForcesFromReserves(carthag, 1, false);
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertTrue(bg.hasMiningEquipment());
         }
 
         @Test
         void testFactionInTueksDoesNotHaveMiningEquipment() throws InvalidGameStateException {
             bg.placeForcesFromReserves(tueksSietch, 1, false);
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertFalse(bg.hasMiningEquipment());
         }
 
@@ -2615,7 +2615,7 @@ class GameTest extends DuneTest {
             sihayaRidge.setDiscoveryToken("Cistern");
             game.putTerritoryInAnotherTerritory(cistern, sihayaRidge);
             bg.placeForcesFromReserves(cistern, 1, false);
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertFalse(bg.hasMiningEquipment());
         }
 
@@ -2627,7 +2627,7 @@ class GameTest extends DuneTest {
             game.getTerritory("Caladan").setRicheseNoField(3);
             atreides.placeForcesFromReserves(arrakeen, 10, false);
             assertTrue(atreides.isHomeworldOccupied());
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertEquals(7, richese.getSpice());
             assertTrue(turnSummary.getMessages().stream().anyMatch(m ->m.equals(Emojis.RICHESE + " collects 2 " + Emojis.SPICE + " for occupying Caladan")));
         }
@@ -2640,7 +2640,7 @@ class GameTest extends DuneTest {
             harkonnen.placeForcesFromReserves(garaKulon, 1, false);
             sihayaRidge.setSpice(6);
             harkonnen.placeForcesFromReserves(sihayaRidge, 1, false);
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertEquals(20, harkonnen.getSpice());
         }
 
@@ -2656,7 +2656,7 @@ class GameTest extends DuneTest {
             assertEquals(10, atreides.getSpice());
             garaKulon.setSpice(6);
             harkonnen.placeForcesFromReserves(garaKulon, 1, false);
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertEquals(19, harkonnen.getSpice());
             assertEquals(12, atreides.getSpice());
             assertTrue(turnSummary.getMessages().stream().anyMatch(m ->m.equals(Emojis.HARKONNEN + " collects 2 " + Emojis.SPICE + " for occupying Caladan")));
@@ -2671,8 +2671,7 @@ class GameTest extends DuneTest {
             meridianWest.setDiscoveryToken("Jacurutu Sietch");
             game.getTerritories().addDiscoveryToken("Jacurutu Sietch", true);
             meridianEast.addForces("BG", 4);
-
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertTrue(bgChat.getMessages().isEmpty());
         }
 
@@ -2683,8 +2682,7 @@ class GameTest extends DuneTest {
             meridianWest.setDiscoveryToken("Jacurutu Sietch");
             game.getTerritories().addDiscoveryToken("Jacurutu Sietch", true);
             meridianWest.addForces("BG", 4);
-
-            game.startSpiceHarvest();
+            game.startSpiceCollection();
             assertEquals("Would you like to reveal Jacurutu Sietch in Meridian (West Sector)? bg", bgChat.getMessages().getFirst());
             assertEquals(2, bgChat.getChoices().getFirst().size());
         }

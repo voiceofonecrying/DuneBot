@@ -3,6 +3,7 @@ package enums;
 public enum SetupStep {
     CREATE_DECKS,
     FACTION_POSITIONS,
+    SPICE_HARVEST,
     BG_PREDICTION,
     FREMEN_FORCES,
     BG_FORCE,

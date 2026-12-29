@@ -86,6 +86,10 @@ public class CommandManager extends ListenerAdapter {
     }
 
     private void runStringSelectInteraction(StringSelectInteractionEvent event) {
+        if (event.getComponentId().startsWith("bidding-menu" + SpiceHarvest.ACCESS_SUFFIX + "-")) {
+            selectAccessBid(event);
+            return;
+        }
         if (event.getComponentId().startsWith("bidding-menu-")) {
             int bid;
             boolean useExact = true;
@@ -172,6 +176,65 @@ public class CommandManager extends ListenerAdapter {
 
         }
     }
+
+    private void replyToAccessBid(StringSelectInteractionEvent event, String message) {
+        event.getHook().editOriginal(message).queue(
+            result -> {},
+            failure -> logger.error("Could not send Access bid reply: {}", event.getComponentId(), failure)
+        );
+    }
+
+    private void selectAccessBid(StringSelectInteractionEvent event) {
+        if (!event.isAcknowledged()) {
+            event.deferReply(true).queue(
+                hook -> {}, failure ->
+                logger.error("Could not acknowledge Access bid: {}", event.getComponentId(), failure)
+            );
+        }
+        boolean saved = false;
+        try {
+            List<String> values = event.getValues();
+            boolean incremental = values.contains("auto-increment");
+            List<String> amounts = values.stream().filter(v -> !"auto-increment".equals(v)).toList();
+            if (amounts.size() != 1 || !amounts.getFirst().matches("[1-9][0-9]*"))
+                throw new InvalidGameStateException("Select one bid amount, optionally with +1.");
+            int amount = Integer.parseInt(amounts.getFirst());
+            DiscordGame discordGame = new DiscordGame(event);
+            Game game = discordGame.getGame();
+            Faction faction = ButtonManager.getButtonPresser(event, game);
+            SpiceHarvest harvest = game.getSpiceHarvest();
+            if (harvest == null || harvest.getStep() != SpiceHarvest.Step.AUCTION)
+                throw new InvalidGameStateException("This Access auction has ended.");
+            String card = harvest.auctionLabel();
+            if (faction == null)
+                throw new InvalidGameStateException("Only participating factions can bid.");
+            String menuId = event.getComponentId();
+            String panel = "bidding-menu" + harvest.panelId(faction.getName());
+            if (menuId.startsWith(panel + "-") && menuId.substring(panel.length() + 1).matches("[1-9][0-9]*"))
+                menuId = panel;
+            harvest.submitBid(game, faction, menuId, amount, !incremental);
+            discordGame.pushGame();
+            saved = true;
+            try {
+                ShowCommands.refreshChangedInfo(discordGame);
+            } finally {
+                discordGame.sendAllMessages();
+            }
+            String instruction = incremental ? "Bid +1 up to " + amount : "Exact bid: " + amount;
+            replyToAccessBid(event, card + " — " + instruction + " recorded.");
+        } catch (Exception failure) {
+            if (!saved && failure instanceof InvalidGameStateException && failure.getMessage() != null) {
+                replyToAccessBid(event, failure.getMessage());
+                return;
+            }
+            logger.error("Access bid failed: {}", event.getComponentId(), failure);
+            replyToAccessBid(event, saved
+                ? "Bid recorded, but the display failed to refresh. Check #bidding-phase."
+                : "Could not confirm the bid. Check #bidding-phase before retrying."
+            );
+        }
+    }
+
     @Override
     public void onSlashCommandInteraction(@NotNull SlashCommandInteractionEvent event) {
         CommandCompletionGuard.incrementCommandCount();

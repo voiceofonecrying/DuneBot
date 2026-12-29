@@ -314,7 +314,9 @@ public class ShowCommands {
         //Place Treachery Cards
         int count = 0;
         int offsetY = 0;
-        for (TreacheryCard treacheryCard : faction.getTreacheryHand()) {
+        boolean showAccessHand = isSpiceHarvestActive(game);
+        List<TreacheryCard> visibleTreacheryCards = showAccessHand ? List.of() : faction.getTreacheryHand();
+        for (TreacheryCard treacheryCard : visibleTreacheryCards) {
             Optional<FileUpload> image = CardImages.getTreacheryCardImage(discordGame.getEvent().getGuild(), treacheryCard.name());
             if (image.isPresent()) {
                 BufferedImage cardImage = ImageIO.read(image.get().getData());
@@ -395,7 +397,7 @@ public class ShowCommands {
         }
 
         //Place Homeworld Card
-        if (game.hasHomeworlds()) {
+        if (game.hasGameOption(GameOption.HOMEWORLDS)) {
             String lowHigh = faction.isHighThreshold() ? "High" : "Low";
             String homeworldName = faction.getHomeworld();
             Optional<FileUpload> image = CardImages.getHomeworldImage(discordGame.getEvent().getGuild(), homeworldName + " " + lowHigh);
@@ -432,7 +434,7 @@ public class ShowCommands {
         }
 
         //BG Prediction
-        if (faction instanceof BGFaction bgFaction) {
+        if (faction instanceof BGFaction bgFaction && !isSpiceHarvestActive(faction.getGame())) {
             offset += 900;
             Optional<FileUpload> image = CardImages.getPredictionImage(discordGame.getEvent().getGuild(), "Turn " + bgFaction.getPredictionRound());
             if (image.isPresent()) {
@@ -479,6 +481,8 @@ public class ShowCommands {
 
         String infoChannelName = faction.getInfoChannelPrefix() + "-info";
         discordGame.queueMessage(infoChannelName, "Faction Info", boardFileUpload);
+        if (showAccessHand)
+            discordGame.queueMessage(infoChannelName, accessHand(game, faction));
         if (!nexusCard.isEmpty())
             discordGame.queueMessage(infoChannelName, "__Nexus Card:__\n" + Emojis.NEXUS + faction.getNexusCard().name());
 
@@ -547,7 +551,9 @@ public class ShowCommands {
         sendAllySpiceSupportButtons(discordGame, game, faction, false);
         sendAllianceActions(discordGame, game, faction, false);
         sendFactionPowerButtons(discordGame, game, faction, false);
-        if (game.isInBiddingPhase()) {
+        if (isAccessAuction(game)) {
+            sendBiddingActions(discordGame, game, faction, false);
+        } else if (game.isInBiddingPhase()) {
             sendBiddingActions(discordGame, game, faction, false);
             Bidding bidding = game.getBidding();
             boolean isRicheseCard = bidding.isRicheseCacheCard() || bidding.isBlackMarketCard();
@@ -646,7 +652,7 @@ public class ShowCommands {
         // Other faction info buttons to go here, Ix, CHOAM, etc.
         if (faction instanceof MikarrolFaction)
             sendSlaversButtons((MikarrolFaction)faction, faction, false, discordGame, isReply);
-        else if ("Mikarrol".equals(faction.getAlly()))
+        if (faction.getAlly() == "Mikarrol")
             sendSlaversButtons(game.getMikarrolFaction(), faction, true, discordGame, isReply);
     }
 
@@ -696,7 +702,83 @@ public class ShowCommands {
         }
     }
 
+    private static boolean isSpiceHarvestActive(Game game) {
+        SpiceHarvest harvest = game.getSpiceHarvest();
+        return game.hasSpiceHarvest() && harvest != null && !harvest.isPhaseComplete();
+    }
+
+    private static String accessHand(Game game, Faction faction) {
+        List<SpiceHarvest.Access> cards = game.getSpiceHarvest().getHand(faction.getName());
+        String heading = "__Access Cards:__\n";
+        if (cards.isEmpty())
+            return heading + "None";
+        return heading + String.join("\n", cards.stream().map(SpiceHarvest::title).toList());
+    }
+
+    private static boolean isAccessAuction(Game game) {
+        return !game.isSetupFinished() && game.getSpiceHarvest() != null
+            && game.getSpiceHarvest().getStep() == SpiceHarvest.Step.AUCTION;
+    }
+
+    private static List<Button> passButtons(String suffix, boolean passCard, boolean passRound) {
+        List<Button> buttons = new ArrayList<>();
+        buttons.add(Button.primary("bidding-pass" + suffix, "Pass One Time"));
+        if (passCard)
+            buttons.add(Button.secondary("bidding-auto-pass" + suffix, "Disable Auto-Pass"));
+        else
+            buttons.add(Button.primary("bidding-auto-pass" + suffix, "Enable Auto-Pass"));
+        if (passRound)
+            buttons.add(Button.secondary("bidding-turn-pass" + suffix, "Disable Auto-Pass (Whole Round)"));
+        else
+            buttons.add(Button.primary("bidding-turn-pass" + suffix, "Enable Auto-Pass (Whole Round)"));
+        return buttons;
+    }
+
+    private static void sendAccessBiddingActions(DiscordGame discordGame, SpiceHarvest harvest,
+                                                 Faction faction, boolean isReply) throws ChannelNotFoundException {
+        String actor = faction.getName();
+        String suffix = harvest.panelId(actor);
+        int limit = harvest.bidLimit(actor);
+        EmbedBuilder embed = new EmbedBuilder().setColor(Color.DARK_GRAY).setTitle("**Bidding Actions**");
+        embed.appendDescription("**Access — " + harvest.auctionLabel() + "** · " + faction.getSpice() + " spice available.\n");
+        if (limit > 0)
+            embed.appendDescription(harvest.incrementalBid(actor) ? "Bid +1 up to " + limit + ". " : "Exact bid: " + limit + ". ");
+        else if (limit == -1)
+            embed.appendDescription("Pass once queued. ");
+        if (harvest.passesCard(actor))
+            embed.appendDescription("Auto-pass when your limit cannot beat the high bid. ");
+        if (harvest.passesRound(actor))
+            embed.appendDescription("Auto-pass on remaining cards this round. ");
+        embed.appendDescription("\nChoose one amount, optionally with +1. You can bid or pass before your turn. See #bidding-phase for live bids.");
+        MessageCreateBuilder builder = new MessageCreateBuilder();
+        builder.addEmbeds(embed.build());
+        int minimum = harvest.getHighBid() + 1;
+        for (int first = minimum; first <= faction.getSpice(); first += 24) {
+            if (first > minimum && (first - minimum) % 96 == 0) {
+                discordGame.queueMessage(faction.getInfoChannelPrefix() + "-info", builder.build());
+                builder = new MessageCreateBuilder();
+                builder.addEmbeds(embed.build());
+            }
+            int last = Math.min(first + 23, faction.getSpice());
+            StringSelectMenu.Builder menu = StringSelectMenu.create("bidding-menu" + suffix + ":" + first)
+                    .setPlaceholder("Bid " + first + "–" + last + " spice").setRequiredRange(1, 2)
+                    .addOption("Bid +1 up to your max bid instead of exactly the max", "auto-increment");
+            for (int amount = first; amount <= last; amount++)
+                menu.addOption(String.valueOf(amount), String.valueOf(amount));
+            builder.addComponents(ActionRow.of(menu.build()));
+        }
+        builder.addComponents(ActionRow.of(passButtons(suffix, harvest.passesCard(actor), harvest.passesRound(actor))));
+        if (isReply)
+            discordGame.queueMessage(builder);
+        else
+            discordGame.queueMessage(faction.getInfoChannelPrefix() + "-info", builder.build());
+    }
+
     public static void sendBiddingActions(DiscordGame discordGame, Game game, Faction faction, boolean isReply) throws ChannelNotFoundException, InvalidGameStateException {
+        if (isAccessAuction(game)) {
+            sendAccessBiddingActions(discordGame, game.getSpiceHarvest(), faction, isReply);
+            return;
+        }
         MessageCreateBuilder builder = new MessageCreateBuilder();
         EmbedBuilder embedBuilder = new EmbedBuilder().setColor(Color.DARK_GRAY);
         embedBuilder.setTitle("**Bidding Actions**");
@@ -725,16 +807,7 @@ public class ShowCommands {
         }
         builder.addComponents(ActionRow.of(menu.build()));
 
-        List<Button> buttons = new ArrayList<>();
-        buttons.add(Button.primary("bidding-pass", "Pass One Time"));
-        if (faction.isAutoBid())
-            buttons.add(Button.secondary("bidding-auto-pass", "Disable Auto-Pass"));
-        else
-            buttons.add(Button.primary("bidding-auto-pass", "Enable Auto-Pass"));
-        if (faction.isAutoBidTurn())
-            buttons.add(Button.secondary("bidding-turn-pass", "Disable Auto-Pass (Whole Round)"));
-        else
-            buttons.add(Button.primary("bidding-turn-pass", "Enable Auto-Pass (Whole Round)"));
+        List<Button> buttons = passButtons("", faction.isAutoBid(), faction.isAutoBidTurn());
         if (faction.isOutbidAlly())
             buttons.add(Button.success("bidding-toggle-outbid-ally", "Don't Outbid Ally"));
         else
@@ -779,7 +852,7 @@ public class ShowCommands {
         BufferedImage board = getResourceImage(boardFileName);
 
         //If Homeworlds are in play, concatenate homeworlds under the board.
-        if (game.hasHomeworlds()) {
+        if (game.hasGameOption(GameOption.HOMEWORLDS)) {
             BufferedImage homeworlds = new BufferedImage(1, 1024, BufferedImage.TYPE_INT_ARGB);
             int sigilWidth = game.hasEmperorFaction() ? 350 : 300;
             for (Faction faction : game.getFactions()) {
@@ -1219,15 +1292,14 @@ public class ShowCommands {
         for (int x = 0; x < game.getFactions().size(); x++) {
             Faction faction = game.getFactions().get(x);
             if (faction.getTechTokens().isEmpty()) continue;
-            int sigilSector = game.getSigilSector(x + 1);
-            Point tokenCoordinates = Initializers.getTechTokenCoordinates(sigilSector);
-            int tokenOffset = 0;
+            int ttoffset = 0;
             for (TechToken token : faction.getTechTokens()) {
                 BufferedImage tokenImage = getResourceImage(token.getName());
                 tokenImage = resize(tokenImage, 50, 50);
-                Point coordinatesOffset = new Point(tokenCoordinates.x + tokenOffset, tokenCoordinates.y);
+                coordinates = Initializers.getDrawCoordinates("tech token " + x);
+                Point coordinatesOffset = new Point(coordinates.x + ttoffset, coordinates.y);
                 board = overlay(board, tokenImage, coordinatesOffset, 1);
-                tokenOffset += 50;
+                ttoffset += 50;
             }
         }
 
@@ -1415,10 +1487,14 @@ public class ShowCommands {
         StringBuilder factionSpecificString = new StringBuilder();
 
         switch (faction) {
-            case BGFaction bg -> factionSpecificString.append("\n__Prediction:__ ")
-                    .append(bg.getPredictionFactionName())
-                    .append(" Turn ")
-                    .append(bg.getPredictionRound());
+            case BGFaction bg -> {
+                if (!isSpiceHarvestActive(bg.getGame())) {
+                    factionSpecificString.append("\n__Prediction:__ ")
+                        .append(bg.getPredictionFactionName())
+                        .append(" Turn ")
+                        .append(bg.getPredictionRound());
+                }
+            }
             case EcazFaction ecaz -> factionSpecificString.append(ecaz.getAmbassadorSupplyInfoMessage());
             case MoritaniFaction moritani -> factionSpecificString.append(moritani.getTerrorTokenMessage(false));
             case AtreidesFaction atreides -> factionSpecificString.append("\n__KH Counter:__ ").append(Math.min(7, atreides.getForcesLost()));
@@ -1429,8 +1505,8 @@ public class ShowCommands {
         String reservesString = "\n__Reserves:__ " + FactionView.getTaggedReservesString(discordGame, faction);
 
         StringBuilder smugglerTokens = new StringBuilder();
-        if (faction.hasOrnithoperToken()) smugglerTokens.append("\nOrnithopter Token");
-        if (faction.hasAtomicsToken()) smugglerTokens.append("\nFamily Atomics Token");
+        if (faction.hasOrnithoperToken()) smugglerTokens.append("\nOrnithopter Token\n");
+        if (faction.hasAtomicsToken()) smugglerTokens.append("\nFamily Atomics Token\n");
         MessageCreateBuilder builder = new MessageCreateBuilder()
                 .addContent(emoji + "**Faction Info**" + emoji + "\n__Spice:__ " +
                         faction.getSpice() +
@@ -1458,7 +1534,7 @@ public class ShowCommands {
         if (!leadersInTerritories.isEmpty())
             discordGame.queueMessage(infoChannelName, leadersInTerritories.toString());
 
-        if (faction.getGame().hasHomeworlds()) {
+        if (faction.getGame().hasGameOption(GameOption.HOMEWORLDS)) {
             MessageCreateBuilder homeworldMessageBuilder = new MessageCreateBuilder();
             String lowHigh = faction.isHighThreshold() ? "High" : "Low";
             String homeworldName = faction.getHomeworld();
@@ -1475,7 +1551,9 @@ public class ShowCommands {
         }
 
         List<TreacheryCard> treacheryCards = faction.getTreacheryHand();
-        if (!treacheryCards.isEmpty()) {
+        if (isSpiceHarvestActive(discordGame.getGame())) {
+            discordGame.queueMessage(infoChannelName, accessHand(discordGame.getGame(), faction));
+        } else if (!treacheryCards.isEmpty()) {
             MessageCreateBuilder treacheryCardMessageBuilder = new MessageCreateBuilder();
             StringBuilder treacheryString = new StringBuilder();
             treacheryString.append("\n__Treachery Cards:__\n");
@@ -1597,15 +1675,14 @@ public class ShowCommands {
         String deckSizes = EmojiCache.tagEmojis(biddingMarketSize + Emojis.TREACHERY + " " + game.getTreacheryDeck().size()
                         + " :wastebasket: " + game.getTreacheryDiscard().size()
                         + " " + Emojis.SPICE + " " + game.getSpiceDeckSize());
+        if (game.hasSpiceHarvest() && game.getSpiceHarvest() != null && !game.getSpiceHarvest().isPhaseComplete()) {
+            deckSizes += EmojiCache.tagEmojis(" :access: " + game.getSpiceHarvest().getAccessDeckSize());
+        }
         embedBuilder.addField("Deck Sizes", deckSizes, false);
 
-        List<String> discoveryTokensLocations = game.getTerritories().values().stream().filter(t -> t.getDiscoveryToken() != null && t.isDiscovered()).map(t -> t.getDiscoveryToken() + " is in " + t.getTerritoryName()).collect(Collectors.toCollection(ArrayList::new));
+        List<String> discoveryTokensLocations = game.getTerritories().values().stream().filter(t -> t.getDiscoveryToken() != null && t.isDiscovered()).map(t -> t.getDiscoveryToken() + " is in " + t.getTerritoryName()).toList();
         List<String> undiscoveredTokensLocations = game.getTerritories().values().stream().filter(t -> t.getDiscoveryToken() != null && !t.isDiscovered()).map(t -> "A " + (t.isRock() ? "Smuggler" : "Hiereg") + " token is in " + t.getTerritoryName()).collect(Collectors.toList());
-        Faction atomicFaction = game.getFactions().stream().filter(Faction::hasAtomicsToken).findFirst().orElse(null);
-        Faction ornithopterFaction = game.getFactions().stream().filter(Faction::hasOrnithoperToken).findFirst().orElse(null);
-        if (atomicFaction != null) discoveryTokensLocations.add(atomicFaction.getEmoji() + " has the Family Atomics Token");
-        if (ornithopterFaction != null) discoveryTokensLocations.add(ornithopterFaction.getEmoji() + " has the Ornithopter Token");
-        String discoveryString = EmojiCache.tagEmojis(String.join("\n", discoveryTokensLocations));
+        String discoveryString = String.join("\n", discoveryTokensLocations);
         String undiscoveredString = String.join("\n", undiscoveredTokensLocations);
         if (!discoveryTokensLocations.isEmpty() || !undiscoveredTokensLocations.isEmpty())
             embedBuilder.addField("Discovery Token Locations", String.join("\n", List.of(discoveryString, undiscoveredString)), true);

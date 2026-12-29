@@ -52,7 +52,7 @@ class SetupGameOptionsE2ETest extends SetupCommandsE2ETestBase {
         SlashCommandInteractionEvent showInitial = new MockSlashCommandEventBuilder(guildState)
                 .setMember(moderatorMember)
                 .setCommandName("setup")
-                .setSubcommandName("show-game-options")
+                .setSubcommandName("display")
                 .setChannel(getGameActionsChannel())
                 .build();
         commandManager.onSlashCommandInteraction(showInitial);
@@ -99,14 +99,14 @@ class SetupGameOptionsE2ETest extends SetupCommandsE2ETestBase {
         SlashCommandInteractionEvent showAllOptions = new MockSlashCommandEventBuilder(guildState)
                 .setMember(moderatorMember)
                 .setCommandName("setup")
-                .setSubcommandName("show-game-options")
+                .setSubcommandName("display")
                 .setChannel(getGameActionsChannel())
                 .build();
         commandManager.onSlashCommandInteraction(showAllOptions);
 
         List<MockMessageState> messagesAfterAdd = modInfoChannel.getMessages();
         assertThat(messagesAfterAdd.size())
-                .as("Mod-info should have new message after show-game-options")
+                .as("Mod-info should have new message after setup display")
                 .isGreaterThan(initialModInfoCount);
 
         MockMessageState allOptionsMessage = messagesAfterAdd.get(messagesAfterAdd.size() - 1);
@@ -146,7 +146,7 @@ class SetupGameOptionsE2ETest extends SetupCommandsE2ETestBase {
         SlashCommandInteractionEvent showAfterRemove = new MockSlashCommandEventBuilder(guildState)
                 .setMember(moderatorMember)
                 .setCommandName("setup")
-                .setSubcommandName("show-game-options")
+                .setSubcommandName("display")
                 .setChannel(getGameActionsChannel())
                 .build();
         commandManager.onSlashCommandInteraction(showAfterRemove);
@@ -184,7 +184,7 @@ class SetupGameOptionsE2ETest extends SetupCommandsE2ETestBase {
         SlashCommandInteractionEvent showFinal = new MockSlashCommandEventBuilder(guildState)
                 .setMember(moderatorMember)
                 .setCommandName("setup")
-                .setSubcommandName("show-game-options")
+                .setSubcommandName("display")
                 .setChannel(getGameActionsChannel())
                 .build();
         commandManager.onSlashCommandInteraction(showFinal);
