@@ -3,6 +3,7 @@ package model.factions;
 import constants.Emojis;
 import enums.GameOption;
 import enums.UpdateType;
+import enums.Ruleset;
 import exceptions.InvalidGameStateException;
 import model.*;
 import org.jetbrains.annotations.NotNull;
@@ -20,6 +21,7 @@ public class EmperorFaction extends Faction {
     private final int secundusHighThreshold;
     private final int secundusLowThreshold;
     private final String secondHomeworld;
+    private boolean restrictSpiceSupport;
     private boolean isSecundusHighThreshold;
 
     public EmperorFaction(String player, String userName) throws IOException {
@@ -38,6 +40,7 @@ public class EmperorFaction extends Faction {
         this.secundusHighThreshold = 2;
         this.secundusLowThreshold = 2;
         this.isSecundusHighThreshold = true;
+        this.restrictSpiceSupport = false;
     }
 
     @Override
@@ -49,6 +52,8 @@ public class EmperorFaction extends Faction {
         salusaSecundus.addForces(name + "*", 5);
         game.getHomeworlds().put(name, homeworld);
         game.getHomeworlds().put(name + "*", secondHomeworld);
+        if (game.getRuleset() == Ruleset.GF9_KH)
+            restrictSpiceSupport = true;
     }
 
     @Override
@@ -297,7 +302,7 @@ public class EmperorFaction extends Faction {
     }
 
     public void presentAllyRevivalChoices() {
-        if (ally != null) {
+        if (ally != null && !restrictSpiceSupport) {
             Faction allyFaction = game.getFaction(ally);
             int revivableForces = allyFaction.getRevivableForces();
             if (revivableForces == 0) {
@@ -354,15 +359,17 @@ public class EmperorFaction extends Faction {
     @Override
     public void resetAllySpiceSupportAfterShipping(Game game) {
         // Emperor ally support remains active through Battle Phase
+        if (restrictSpiceSupport)
+            super.resetAllySpiceSupportAfterShipping(game);
     }
 
     @Override
     public int getBattleSupport() {
-        return getSpiceForAlly();
+        return restrictSpiceSupport ? 0 : getSpiceForAlly();
     }
 
     @Override
     public String getSpiceSupportPhasesString() {
-        return " for bidding, shipping, and battles!";
+        return restrictSpiceSupport ? " for bidding and shipping!" : " for bidding, shipping, and battles!";
     }
 }

@@ -3,6 +3,7 @@ package model.factions;
 import constants.Emojis;
 import enums.GameOption;
 import enums.MoveType;
+import enums.Ruleset;
 import exceptions.InvalidGameStateException;
 import model.DuneChoice;
 import model.Game;
@@ -44,6 +45,9 @@ public class FremenFaction extends Faction {
         southernHemisphere.addForces(name, 17);
         southernHemisphere.addForces(name + "*", 3);
         game.getHomeworlds().put(name, homeworld);
+        if (game.getRuleset() == Ruleset.GF9_KH) {
+            this.spice = 4;
+        }
     }
 
     public int getStartingForcesPlaced() {
