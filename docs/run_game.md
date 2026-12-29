@@ -13,7 +13,7 @@ Each round, `/run advance` goes through the following phases/sub-phases.
 8. Revival
 9. Shipping
 10. Battle
-11. Spice Harvest
+11. Spice Collection
 12. Mentat Pause
 
 After the Mentat Pause, play continues to #1 in the next round.

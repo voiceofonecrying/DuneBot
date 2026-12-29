@@ -145,6 +145,8 @@ public class ButtonManager extends ListenerAdapter {
                 StormButtons.press(event, game, discordGame);
             else if (event.getComponentId().startsWith("spiceblow"))
                 SpiceBlowButtons.press(event, game, discordGame);
+            else if (event.getComponentId().startsWith("spiceharvest"))
+                SpiceHarvestButtons.press(event, game, discordGame);
             else if (event.getComponentId().startsWith("bidding"))
                 BiddingButtons.press(event, game, discordGame);
             else if (event.getComponentId().startsWith("revival"))

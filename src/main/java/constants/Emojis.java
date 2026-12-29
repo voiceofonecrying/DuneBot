@@ -34,7 +34,7 @@ public final class Emojis {
     public static final String RICHESE_TROOP = ":richese_troop:";
     public static final String SPICE = ":spice:";
     public static final String TREACHERY = ":treachery:";
-    public static final String DUNE_RULEBOOK = ":DuneRulebook01:";
+    public static final String DUNE_RULEBOOK = ":rulebook:";
     public static final String WEIRDING = ":weirding:";
     public static final String WORM = ":worm:";
     public static final String AXLOTL_TANKS = ":axlotltanks:";
@@ -44,6 +44,7 @@ public final class Emojis {
     public static final String LEADER = ":leader:";
     public static final String STRONGHOLD = ":stronghold:";
     public static final String NEXUS = ":nexus:";
+    public static final String ACCESS = ":access:";
 
     private Emojis() {
     }

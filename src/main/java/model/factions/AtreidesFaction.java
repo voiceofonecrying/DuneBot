@@ -39,9 +39,13 @@ public class AtreidesFaction extends Faction {
     public void joinGame(@NotNull Game game) {
         super.joinGame(game);
         Territory caladan = game.getTerritories().addHomeworld(game, homeworld, name);
-        caladan.addForces(name, 10);
+        if (!game.hasSpiceHarvest()) {
+            caladan.addForces(name, 10);
+            game.getTerritory("Arrakeen").addForces("Atreides", 10);
+        } else {
+            caladan.addForces(name, 20);
+        }
         game.getHomeworlds().put(name, homeworld);
-        game.getTerritory("Arrakeen").addForces("Atreides", 10);
     }
 
     /**

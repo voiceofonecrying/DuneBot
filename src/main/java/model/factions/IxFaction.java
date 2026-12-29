@@ -33,11 +33,16 @@ public class IxFaction extends Faction {
     public void joinGame(@NotNull Game game) {
         super.joinGame(game);
         game.getTerritories().addHMS();
-        game.getTerritories().get("Hidden Mobile Stronghold").addForces("Ix", 3);
-        game.getTerritories().get("Hidden Mobile Stronghold").addForces("Ix*", 3);
         Territory ix = game.getTerritories().addHomeworld(game, homeworld, name);
-        ix.addForces(name, 10);
-        ix.addForces(name + "*", 4);
+        if (!game.hasSpiceHarvest()) {
+            game.getTerritories().get("Hidden Mobile Stronghold").addForces("Ix", 3);
+            game.getTerritories().get("Hidden Mobile Stronghold").addForces("Ix*", 3);
+            ix.addForces(name, 10);
+            ix.addForces(name + "*", 4);
+        } else {
+            ix.addForces(name, 13);
+            ix.addForces(name + "*", 7);
+        }
         game.getHomeworlds().put(name, homeworld);
     }
 

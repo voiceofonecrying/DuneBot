@@ -95,6 +95,13 @@ public class FactionView {
                 true
         );
 
+        if (game.hasSpiceHarvest() && game.getSpiceHarvest() != null && !game.getSpiceHarvest().isPhaseComplete()) {
+            embedBuilder.addField(
+                    "Access",
+                    EmojiCache.tagEmojis(game.getSpiceHarvest().getHand(faction.getName()).size() + " " + Emojis.ACCESS),
+                    true
+            );
+        }
         if (game.hasGameOption(GameOption.TREACHERY_CARD_COUNT_PUBLIC)) {
             embedBuilder.addField(
                     "Treachery",
@@ -331,8 +338,4 @@ public class FactionView {
                 .setUrl(CardImages.getStrongholdCardLink(discordGame.getEvent().getGuild(), strongholdCard.name()))
                 .build();
     }
-
-
-
-
 }

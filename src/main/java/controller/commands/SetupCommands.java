@@ -46,14 +46,15 @@ public class SetupCommands {
         List<CommandData> commandData = new ArrayList<>();
         commandData.add(
                 Commands.slash("setup", "Commands related to game setup.").addSubcommands(
-                        new SubcommandData("add-player-to-game-role", "Add a player to the game role").addOptions(user),
-                        new SubcommandData("add-mod", "Add a user to the mod role").addOptions(user),
-                        new SubcommandData("remove-mod", "Remove a user from the mod role").addOptions(user),
+                        new SubcommandData("display", "Show the current game setup"),
+                        new SubcommandData("advance", "Advance the setup of the game."),
                         new SubcommandData("faction", "Register a user to a faction in a game")
                                 .addOptions(allFactions, user),
                         new SubcommandData("homebrew-faction", "Register a user to a homebrew faction in a game")
                                 .addOptions(homebrewFactionName, user),
-                        new SubcommandData("show-game-options", "Show the selected game options"),
+                        new SubcommandData("add-player-to-game-role", "Add a player to the game role").addOptions(user),
+                        new SubcommandData("add-mod", "Add a user to the mod role").addOptions(user),
+                        new SubcommandData("remove-mod", "Remove a user from the mod role").addOptions(user),
                         new SubcommandData("add-game-option", "Add a game option")
                                 .addOptions(CommandOptions.addGameOption),
                         new SubcommandData("remove-game-option", "Remove a game option")
@@ -61,7 +62,6 @@ public class SetupCommands {
                         new SubcommandData("ix-hand-selection", "Only use this command to select the Ix starting treachery card").addOptions(CommandOptions.ixCard),
                         new SubcommandData("traitor", "Select a starting traitor from hand.")
                                 .addOptions(faction, CommandOptions.traitor),
-                        new SubcommandData("advance", "Advance the setup of the game."),
                         new SubcommandData("new-leader-skills", "Give the player two new leader skills to choose from.").addOptions(faction),
                         new SubcommandData("leader-skill", "Add leader skill to a leader")
                                 .addOptions(faction, CommandOptions.factionLeader, CommandOptions.factionLeaderSkill),
@@ -92,7 +92,7 @@ public class SetupCommands {
             case "remove-mod" -> removeUserFromModRole(event, discordGame, game);
             case "faction" -> addFaction(event, discordGame, game);
             case "homebrew-faction" -> addHomebrewFaction(event, discordGame, game);
-            case "show-game-options" -> showGameOptions(game);
+            case "display" -> display(game);
             case "add-game-option" -> addGameOption(discordGame, game);
             case "remove-game-option" -> removeGameOption(discordGame, game);
             case "ix-hand-selection" -> ixHandSelection(event, discordGame, game);
@@ -144,9 +144,12 @@ public class SetupCommands {
         StepStatus stepStatus;
 
         do {
-            SetupStep setupStep = game.getSetupSteps().removeFirst();
+            SetupStep setupStep = game.getSetupSteps().getFirst();
+            if (setupStep != SetupStep.SPICE_HARVEST)
+                game.getSetupSteps().removeFirst();
             stepStatus = runSetupStep(discordGuild, discordGame, game, setupStep);
-
+            if (setupStep == SetupStep.SPICE_HARVEST && stepStatus == StepStatus.CONTINUE)
+                game.getSetupSteps().removeFirst();
         } while (stepStatus == StepStatus.CONTINUE);
 
         discordGame.pushGame();
@@ -177,14 +180,35 @@ public class SetupCommands {
             ));
         }
 
-        if (game.hasMoritaniFaction()) {
+        if (game.hasSpiceHarvest()) {
+            setupSteps.add(
+                    setupSteps.indexOf(SetupStep.FACTION_POSITIONS) + 1,
+                    SetupStep.SPICE_HARVEST
+            );
+
+            if (game.hasBGFaction()) {
+                setupSteps.add(
+                        setupSteps.indexOf(SetupStep.SPICE_HARVEST) + 1,
+                        SetupStep.BG_PREDICTION
+                );
+            }
+
+            if (game.hasIdualiFaction()) {
+                setupSteps.add(
+                        setupSteps.indexOf(SetupStep.SPICE_HARVEST),
+                        SetupStep.IDUALI_TERRITORIES
+                );
+            }
+        }
+
+        if (game.hasMoritaniFaction() && !game.hasSpiceHarvest()) {
             setupSteps.add(
                     setupSteps.indexOf(SetupStep.TRAITORS) + 1,
                     SetupStep.MORITANI_FORCE
             );
         }
 
-        if (game.hasBGFaction()) {
+        if (game.hasBGFaction() && !game.hasSpiceHarvest()) {
             setupSteps.add(
                     setupSteps.indexOf(SetupStep.FACTION_POSITIONS) + 1,
                     SetupStep.BG_PREDICTION
@@ -195,13 +219,12 @@ public class SetupCommands {
             );
         }
 
-        if (game.hasFremenFaction()) {
+        if (game.hasFremenFaction() && !game.hasSpiceHarvest()) {
             setupSteps.add(
                     setupSteps.indexOf(SetupStep.TRAITORS) + 1,
                     SetupStep.FREMEN_FORCES
             );
         }
-
 
         if (game.hasIxFaction()) {
             setupSteps.add(
@@ -243,7 +266,7 @@ public class SetupCommands {
             }
         }
 
-        if (game.hasIdualiFaction()) {
+        if (game.hasIdualiFaction() && !game.hasSpiceHarvest()) {
             int stormIndex = setupSteps.indexOf(SetupStep.STORM_SELECTION);
             setupSteps.add(stormIndex, SetupStep.IDUALI_TERRITORIES);
             setupSteps.add(stormIndex + 1, SetupStep.IDUALI_FORCE);
@@ -261,13 +284,15 @@ public class SetupCommands {
     }
 
     public static StepStatus runSetupStep(Guild discordGuild, DiscordGame discordGame, Game game, SetupStep setupStep) throws ChannelNotFoundException, IOException, InvalidGameStateException {
-        discordGame.getModInfo().queueMessage("Starting step " + setupStep.name());
+        if (setupStep != SetupStep.SPICE_HARVEST || game.getSpiceHarvest() == null)
+            discordGame.getModInfo().queueMessage("Starting step " + setupStep.name());
 
         StepStatus stepStatus = StepStatus.STOP;
 
         switch (setupStep) {
             case CREATE_DECKS -> stepStatus = createDecks(game);
             case FACTION_POSITIONS -> stepStatus = factionPositions(discordGame, game);
+            case SPICE_HARVEST -> stepStatus = spiceHarvestStep(discordGame, game);
             case BG_PREDICTION -> stepStatus = bgPredictionStep(game);
             case FREMEN_FORCES -> stepStatus = fremenForcesStep(game);
             case BG_FORCE -> stepStatus = bgForceStep(game);
@@ -543,15 +568,43 @@ public class SetupCommands {
         throw new InvalidGameStateException(factionName + ".json not found in Homebrew Resources category");
     }
 
-    public static void showGameOptions(Game game) {
-        String options = "The following options are selected:\n" +
-                game.getGameOptions().stream().map(GameOption::name)
-                        .collect(Collectors.joining("\n"));
+    public static void display(Game game) {
+        String setup = "Ruleset: " + game.getRuleset().name().replace('_', ' ')
+            + "\nVariants:\n" +
+            game.getVariants().stream().map(Variant::name)
+                .collect(Collectors.joining("\n"))
+            + "\nSelected Options:\n" +
+            game.getGameOptions().stream().map(GameOption::name)
+                .collect(Collectors.joining("\n"));
+        game.getModInfo().publish(setup);
+    }
 
-        game.getModInfo().publish(options);
+    private static final String DUEL_CHANNEL = "duel-arena";
+    private static void ensureDuelChannel(DiscordGame discordGame) throws InvalidGameStateException, ChannelNotFoundException {
+        Category category = discordGame.getGameCategory();
+        if (category.getTextChannels().stream().anyMatch(channel -> channel.getName().equals(DUEL_CHANNEL)))
+            return;
+        TextChannel front = category.getTextChannels().stream()
+            .filter(channel -> channel.getName().equals("front-of-shield"))
+            .findFirst()
+            .orElseThrow(() -> new InvalidGameStateException("Missing front-of-shield in " + category.getName()));
+        front.createCopy()
+            .setName(DUEL_CHANNEL)
+            .setPosition(front.getPositionRaw() + 1)
+            .complete();
+    }
+
+    private static StepStatus spiceHarvestStep(DiscordGame discordGame, Game game) throws InvalidGameStateException, ChannelNotFoundException, IOException {
+        boolean finished = game.advanceSpiceHarvest();
+        SpiceHarvest harvest = game.getSpiceHarvest();
+        if (finished)
+            ShowCommands.showBoard(discordGame, game);
+        return finished ? StepStatus.CONTINUE : StepStatus.STOP;
     }
 
     public static void variants(DiscordGame discordGame, Game game) throws ChannelNotFoundException, InvalidGameStateException {
+        if (game.getSpiceHarvest() != null && !game.isSetupFinished())
+            throw new InvalidGameStateException("Variants cannot be changed after Spice Harvest has begun.");
         game.resetVariants();
 
         if (discordGame.optional(addDuel) != null && discordGame.required(addDuel).getAsBoolean())
@@ -574,6 +627,8 @@ public class SetupCommands {
             game.addVariant(Variant.SANDTROUT);
         if (discordGame.optional(addNexus) != null && discordGame.required(addNexus).getAsBoolean())
             game.addVariant(Variant.NEXUS_CARDS);
+        if (game.hasDuel())
+            ensureDuelChannel(discordGame);
 
         discordGame.pushGame();
     }
@@ -613,28 +668,19 @@ public class SetupCommands {
         boolean addexpansion3Cards = discordGame.optional(expansion3Cards) != null && discordGame.required(expansion3Cards).getAsBoolean();
         boolean addspiceHeist = discordGame.optional(spiceHeist) != null && discordGame.required(spiceHeist).getAsBoolean();
         boolean trimShortDeck = discordGame.optional(shortDeck) != null && discordGame.required(shortDeck).getAsBoolean();
+        game.getTreacheryDeck().clear();
+        CSVParser csvParser = getCSVFile("TreacheryCards.csv");
+        for (CSVRecord csvRecord : csvParser) {
+            game.getTreacheryDeck().add(new TreacheryCard(csvRecord.get(0)));
+        }
         if (trimShortDeck) {
-            try {
-                game.removeTreacheryCard("Trip to Gamont");
-            } catch(Exception e) {}
-            try {
-                game.removeTreacheryCard("La La La");
-            } catch(Exception e) {}
-            try {
-                game.removeTreacheryCard("Slip Tip");
-            } catch(Exception e) {}
-            try {
-                game.removeTreacheryCard("Chaumas");
-            } catch(Exception e) {}
-            try {
-                game.removeTreacheryCard("Shield");
-            } catch(Exception e) {}
-            try {
-                game.removeTreacheryCard("Snooper");
-            } catch(Exception e) {}
-            try {
-                game.removeTreacheryCard("Cheap Hero");
-            } catch(Exception e) {}
+            game.removeTreacheryCard("Trip to Gamont");
+            game.removeTreacheryCard("La La La");
+            game.removeTreacheryCard("Slip Tip");
+            game.removeTreacheryCard("Chaumas");
+            game.removeTreacheryCard("Shield");
+            game.removeTreacheryCard("Snooper");
+            game.removeTreacheryCard("Cheap Hero");
         }
         if (addPoisonBladeShieldSnooper) {
             game.getTreacheryDeck().add(new TreacheryCard("Shield Snooper"));
@@ -648,13 +694,13 @@ public class SetupCommands {
             game.getTreacheryDeck().add(new TreacheryCard("Spice Heist"));
         }
         if (addexpansion1Cards) {
-            CSVParser csvParser = getCSVFile("ExpansionTreacheryCards.csv");
+            csvParser = getCSVFile("ExpansionTreacheryCards.csv");
             for (CSVRecord csvRecord : csvParser) {
                 game.getTreacheryDeck().add(new TreacheryCard(csvRecord.get(0)));
             }
         }
         if (addexpansion3Cards) {
-            CSVParser csvParser = getCSVFile("EmExpansionTreacheryCards.csv");
+            csvParser = getCSVFile("EmExpansionTreacheryCards.csv");
             for (CSVRecord csvRecord : csvParser) {
                 game.getTreacheryDeck().add(new TreacheryCard(csvRecord.get(0)));
             }
