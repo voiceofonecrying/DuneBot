@@ -245,6 +245,10 @@ public class CommandManager extends ListenerAdapter {
         List<Role> roles = member == null ? new ArrayList<>() : member.getRoles();
 
         try {
+            if (EndGameCommand.NAME.equals(name) && !EndGameCommand.confirmed(event)) {
+                event.getHook().deleteOriginal().queue();
+                return;
+            }
             if (name.equals("new-game") && roles.stream().anyMatch(role -> role.getName().equals("Moderators"))) {
                 newGame(event);
                 event.getHook().editOriginal("Command Done.").queue();
@@ -322,6 +326,11 @@ public class CommandManager extends ListenerAdapter {
             if (roles.stream().noneMatch(role -> role.getName().equals(game.getModRole()) ||
                     role.getName().equals(game.getGameRole()) && name.startsWith("player"))) {
                 event.getHook().editOriginal("You do not have permission to use this command.").queue();
+                return;
+            }
+
+            if (EndGameCommand.NAME.equals(name)) {
+                EndGameCommand.run(event, discordGame, game);
                 return;
             }
 
@@ -510,6 +519,7 @@ public class CommandManager extends ListenerAdapter {
         commandData.add(Commands.slash("average-days-per-turn", "Very rough estimate of a player's speed."));
         commandData.add(Commands.slash("players-fastest-speed", "Show each player's days per turn in their fastest game.").addOptions(numFastGamesForAverageDuration, minTurnsForAverageDuration));
 
+        commandData.add(EndGameCommand.command());
         commandData.addAll(GameStateCommands.getCommands());
         commandData.addAll(ShowCommands.getCommands());
         commandData.addAll(SetupCommands.getCommands());
