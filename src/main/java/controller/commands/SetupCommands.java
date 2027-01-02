@@ -74,6 +74,7 @@ public class SetupCommands {
                             .addOptions(poisonBladeShieldSnooper, poisonToothArtStrike, expansion1Cards, expansion3Cards, spiceHeist, shortDeck),
                         new SubcommandData("variants", "Select all variants to use for this game.")
                             .addOptions(addHomeworlds, addSpiceHarvest, addDiscoTokens, addTechTokens, addNexus, addDuel, addLeaderSkills, addStrongholdCards, addCheapHeroTraitor, addSandtrout),
+                        new SubcommandData("rules", "Repost the rules buttons in the rules channel."),
                         new SubcommandData("ruleset", "Set the ruleset for the game (and reset treachery).").addOptions(rulesetName)
                 )
         );
@@ -105,6 +106,7 @@ public class SetupCommands {
             case "bg-prediction" -> setPrediction(discordGame, game);
             case "faction-board-position" -> setFactionBoardPosition(discordGame, game);
             case "treachery" -> treachery(discordGame, game);
+            case "rules" -> controller.buttons.RulesButtons.publish(discordGame, game);
             case "ruleset" -> setRuleset(discordGame, game);
             case "variants" -> variants(discordGame, game);
         }
@@ -272,6 +274,7 @@ public class SetupCommands {
             setupSteps.add(stormIndex + 1, SetupStep.IDUALI_FORCE);
         }
 
+        setupSteps.add(setupSteps.indexOf(SetupStep.FACTION_POSITIONS) + 1, SetupStep.RULES);
         game.setSetupSteps(setupSteps);
     }
 
@@ -292,6 +295,10 @@ public class SetupCommands {
         switch (setupStep) {
             case CREATE_DECKS -> stepStatus = createDecks(game);
             case FACTION_POSITIONS -> stepStatus = factionPositions(discordGame, game);
+            case RULES -> {
+                controller.buttons.RulesButtons.publish(discordGame, game);
+                stepStatus = StepStatus.CONTINUE;
+            }
             case SPICE_HARVEST -> stepStatus = spiceHarvestStep(discordGame, game);
             case BG_PREDICTION -> stepStatus = bgPredictionStep(game);
             case FREMEN_FORCES -> stepStatus = fremenForcesStep(game);
@@ -757,6 +764,11 @@ public class SetupCommands {
             game.getTraitorDeck().add(new TraitorCard("Cheap Hero", "Any", 0));
         }
         Collections.shuffle(game.getTraitorDeck());
+
+        if (game.getRuleset() == Ruleset.CLASSIC_PLUS && game.hasRicheseFaction()) {
+            game.getTreacheryDeck().remove(new TreacheryCard("Basilia Weapon"));
+            game.getTreacheryDeck().remove(new TreacheryCard("Thumper"));
+        }
         Collections.shuffle(game.getTreacheryDeck());
 
         return StepStatus.CONTINUE;

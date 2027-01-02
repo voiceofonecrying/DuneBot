@@ -81,6 +81,15 @@ public class ButtonManager extends ListenerAdapter {
 
     @Override
     public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
+        if (event.getComponentId().startsWith("rules-")) {
+            event.deferReply(true).queue(hook -> {
+                if (runSynchronously)
+                    RulesButtons.respond(event);
+                else
+                    java.util.concurrent.CompletableFuture.runAsync(() -> RulesButtons.respond(event));
+            });
+            return;
+        }
         Long messageId = event.getMessageIdLong();
         if (buttonMessageIds.contains(messageId)) {
             event.reply("You already pressed a button! Please grab a chairdog, pour spice coffee, and wait for me to finish").queue();

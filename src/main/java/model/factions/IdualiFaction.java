@@ -69,12 +69,17 @@ public class IdualiFaction extends Faction {
         this.territoriesPlaced = 0;
         this.territoryLocations = new LinkedList<>();
 
-        treacheryCardCache = new ArrayList<>();
-        treacheryCardCache.add(new TreacheryCard("Hidden Blades"));
-        treacheryCardCache.add(new TreacheryCard("Water of Life"));
-        treacheryCardCache.add(new TreacheryCard("Body Double"));
-        treacheryCardCache.add(new TreacheryCard("Iduali Thumpers"));
-        treacheryCardCache.add(new TreacheryCard("Mining Laser"));
+        treacheryCardCache = startingCache();
+    }
+
+    public static List<TreacheryCard> startingCache() {
+        List<TreacheryCard> cache = new ArrayList<>();
+        cache.add(new TreacheryCard("Hidden Blades"));
+        cache.add(new TreacheryCard("Water of Life"));
+        cache.add(new TreacheryCard("Body Double"));
+        cache.add(new TreacheryCard("Iduali Thumpers"));
+        cache.add(new TreacheryCard("Mining Laser"));
+        return cache;
     }
 
     public void returnCacheCard(TreacheryCard card) {

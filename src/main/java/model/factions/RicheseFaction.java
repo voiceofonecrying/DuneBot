@@ -2,6 +2,7 @@ package model.factions;
 
 import constants.Emojis;
 import enums.GameOption;
+import enums.Ruleset;
 import enums.UpdateType;
 import exceptions.InvalidGameStateException;
 import model.*;
@@ -31,26 +32,35 @@ public class RicheseFaction extends Faction {
         this.behindShieldNoField.add(0);
         this.behindShieldNoField.add(3);
         this.behindShieldNoField.add(5);
+    }
 
-        treacheryCardCache = new ArrayList<>();
-        treacheryCardCache.add(new TreacheryCard("Ornithopter"));
-        treacheryCardCache.add(new TreacheryCard("Residual Poison"));
-        treacheryCardCache.add(new TreacheryCard("Semuta Drug"));
-        treacheryCardCache.add(new TreacheryCard("Stone Burner"));
-        treacheryCardCache.add(new TreacheryCard("Mirror Weapon"));
-        treacheryCardCache.add(new TreacheryCard("Portable Snooper"));
-        treacheryCardCache.add(new TreacheryCard("Distrans"));
-        treacheryCardCache.add(new TreacheryCard("Juice of Sapho"));
-        treacheryCardCache.add(new TreacheryCard("Karama"));
-        treacheryCardCache.add(new TreacheryCard("Nullentropy Box"));
+    public static List<TreacheryCard> startingCache(Ruleset ruleset) {
+        boolean classicPlus = ruleset == Ruleset.CLASSIC_PLUS;
+        List<TreacheryCard> cache = new ArrayList<>();
+        cache.add(new TreacheryCard("Ornithopter"));
+        cache.add(new TreacheryCard(classicPlus ? "Basilia Weapon" : "Residual Poison"));
+        cache.add(new TreacheryCard("Semuta Drug"));
+        cache.add(new TreacheryCard(classicPlus ? "Thumper" : "Stone Burner"));
+        cache.add(new TreacheryCard("Mirror Weapon"));
+        cache.add(new TreacheryCard("Portable Snooper"));
+        cache.add(new TreacheryCard("Distrans"));
+        cache.add(new TreacheryCard("Juice of Sapho"));
+        cache.add(new TreacheryCard("Karama"));
+        cache.add(new TreacheryCard("Nullentropy Box"));
+        return cache;
     }
 
     @Override
     public void joinGame(@NotNull Game game) {
         super.joinGame(game);
+        resetStartingCache(game.getRuleset());
         Territory richese = game.getTerritories().addHomeworld(game, homeworld, name);
         richese.addForces(name, 20);
         game.getHomeworlds().put(name, homeworld);
+    }
+
+    public void resetStartingCache(Ruleset ruleset) {
+        treacheryCardCache = startingCache(ruleset);
     }
 
     public void presentBlackMarketMethodChoices(String cardName) {
