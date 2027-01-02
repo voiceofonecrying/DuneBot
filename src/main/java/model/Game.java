@@ -1062,6 +1062,8 @@ public class Game {
 
     public void setRuleset(Ruleset ruleset) throws IOException {
         this.ruleset = ruleset;
+        if (!isSetupFinished() && hasRicheseFaction())
+            getRicheseFaction().resetStartingCache(ruleset);
         treacheryDeck.clear();
         treacheryDiscard.clear();
         CSVParser csvParser = getCSVFile("TreacheryCards.csv");

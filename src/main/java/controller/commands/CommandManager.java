@@ -665,7 +665,15 @@ public class CommandManager extends ListenerAdapter {
                 .setAutoArchiveDuration(ThreadChannel.AutoArchiveDuration.TIME_1_WEEK)
                 .complete();
 
-        String[] readWriteChannels = {"game-actions", "bribes", "bidding-phase", "rules"};
+        category.createTextChannel("rules")
+                .addPermissionOverride(guild.getPublicRole(), null, ChannelPermissions.all)
+                .addPermissionOverride(guild.getSelfMember(), ChannelPermissions.all, null)
+                .addPermissionOverride(modRoleValue, ChannelPermissions.all, null)
+                .addPermissionOverride(observerRole, ChannelPermissions.readAndReactAllow, ChannelPermissions.readAndReactDeny)
+                .addPermissionOverride(gameRoleValue, ChannelPermissions.readAndReactAllow, ChannelPermissions.readAndReactDeny)
+                .complete();
+
+        String[] readWriteChannels = {"game-actions", "bribes", "bidding-phase"};
         for (String channel : readWriteChannels) {
             category.createTextChannel(channel)
                     .addPermissionOverride(
